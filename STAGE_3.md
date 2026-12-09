@@ -34,5 +34,5 @@ purchase pass the phone test.
 
 [GitHub Actions run 5](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48228072062) built the APK, passed the timer and SQLite wallet
 tests and Android lint, and verified the APK signature. [Download the Stage 3
-APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48228072062/artifacts/16248561568). The wallet and purchase still need an
-on-device check on the Samsung.
+APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48228072062/artifacts/16248561568). Kyaw confirmed all Stage 3 Samsung wallet and purchase checks passed.
+See [Stage 4](STAGE_4.md) for daily plan import and task sessions.

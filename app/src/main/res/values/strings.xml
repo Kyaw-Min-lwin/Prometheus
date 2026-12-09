@@ -1,6 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Prometheus</string>
+    <string name="open_plan">Daily plan</string>
+    <string name="plan_date">Plan date: %1$s</string>
+    <string name="paste_plan">Paste plan JSON</string>
+    <string name="open_plan_file">Import a JSON file</string>
+    <string name="no_tasks_for_day">No tasks scheduled on this date.</string>
+    <string name="plan_json_hint">Paste your daily plan JSON</string>
+    <string name="preview_plan">Preview plan</string>
+    <string name="import_plan">Import plan</string>
+    <string name="plan_preview_summary">%1$s · %2$d of %3$d minutes planned</string>
+    <string name="task_summary">%1$s · %2$d min\n%3$s\nExpected outcome: %4$s\nVerification: %5$s\nUp to %6$d points and %7$d XP after verification\n%8$s</string>
+    <string name="partial_allowed">Partial progress allowed</string>
+    <string name="full_only">Full completion required</string>
+    <string name="plan_file_error">Could not import that file: %1$s</string>
+    <string name="plan_file_unavailable">The file could not be opened.</string>
+    <string name="plan_file_too_large">The file exceeds 64 KiB.</string>
+    <string name="duplicate_plan">A plan already exists for this date, or a task ID has already been imported.</string>
+    <string name="start_task">Start task</string>
+    <string name="task_started">Session started: %1$s</string>
+    <string name="cannot_start_task">Submit or discard the active task session first.</string>
+    <string name="discard_session">Discard session</string>
+    <string name="discard_session_confirmation">Discard this session and return the task to planned?</string>
+    <string name="reschedule_task">Reschedule</string>
+    <string name="submit_claim">Submit task claim</string>
+    <string name="submit_for_verification">Submit for verification</string>
+    <string name="progress_hint">Progress in percent</string>
+    <string name="full_progress_value" translatable="false">100</string>
+    <string name="evidence_hint">Describe your result and provide the requested evidence</string>
+    <string name="missing_evidence">Enter evidence for this claim.</string>
+    <string name="invalid_progress">Enter a whole number from 1 to 100.</string>
+    <string name="cannot_submit">This session could not be submitted. Check the task status.</string>
+    <string name="task_pending">Pending verification · %1$d%% claimed\nSubmitted: %2$s</string>
+    <string name="submitted_evidence">Submitted evidence: %1$s</string>
     <string name="service_name">Prometheus app blocking</string>
     <string name="service_description">Prometheus uses app identities from Android to block selected apps and time Chrome’s allowance. It reads no window contents.</string>
     <string name="service_connected">Accessibility service connected</string>

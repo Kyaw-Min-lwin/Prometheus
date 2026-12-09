@@ -24,7 +24,7 @@ final class UnlockStore extends SQLiteOpenHelper {
     }
 
     UnlockStore(Context context, String name) {
-        super(context, name, null, 1);
+        super(context, name, null, 2);
         this.context = context;
     }
 
@@ -41,10 +41,15 @@ final class UnlockStore extends SQLiteOpenHelper {
                 .getLong(BlockingSettings.CHROME_REMAINING_MS, 0);
         db.execSQL("INSERT INTO wallet VALUES (1, 0, 0, ?)",
                 new Object[] {new AllowanceTimer(priorMs).remainingMs()});
+        PlanStore.createTables(db);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion == 1 && newVersion == 2) {
+            PlanStore.createTables(db);
+            return;
+        }
         throw new IllegalStateException("Missing wallet migration from " + oldVersion + " to " + newVersion);
     }
 

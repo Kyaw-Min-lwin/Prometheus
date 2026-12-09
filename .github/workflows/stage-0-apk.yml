@@ -24,10 +24,32 @@ jobs:
           cache-disabled: true
       - name: Build, test and run Android lint
         run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
-      - name: Verify APK signature
-        run: '"$ANDROID_HOME/build-tools/34.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk'
+      - name: Prepare and verify APK
+        id: apk
+        env:
+          PROMETHEUS_KEYSTORE: ${{ secrets.PROMETHEUS_KEYSTORE }}
+          PROMETHEUS_KEYSTORE_PASSWORD: ${{ secrets.PROMETHEUS_KEYSTORE_PASSWORD }}
+        run: |
+          signer="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          source_apk=app/build/outputs/apk/debug/app-debug.apk
+          if [[ -z "$PROMETHEUS_KEYSTORE" && -z "$PROMETHEUS_KEYSTORE_PASSWORD" ]]; then
+            cp "$source_apk" prometheus.apk
+            echo "artifact=prometheus-stage-4-preview" >> "$GITHUB_OUTPUT"
+          else
+            : "${PROMETHEUS_KEYSTORE:?Configure the signing keystore}"
+            : "${PROMETHEUS_KEYSTORE_PASSWORD:?Configure the signing password}"
+            PROMETHEUS_KEYSTORE_PASSWORD=${PROMETHEUS_KEYSTORE_PASSWORD%$'\n'}
+            PROMETHEUS_KEYSTORE_PASSWORD=${PROMETHEUS_KEYSTORE_PASSWORD%$'\r'}
+            keyfile=$(mktemp)
+            trap 'rm -f "$keyfile"' EXIT
+            printf '%s' "$PROMETHEUS_KEYSTORE" | tr -d '\r\n' | base64 --decode > "$keyfile"
+            "$signer" sign --ks "$keyfile" --ks-type PKCS12 --ks-key-alias prometheus \
+              --ks-pass env:PROMETHEUS_KEYSTORE_PASSWORD --out prometheus.apk "$source_apk"
+            echo "artifact=prometheus-stage-4" >> "$GITHUB_OUTPUT"
+          fi
+          "$signer" verify --print-certs prometheus.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: prometheus-stage-3
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ steps.apk.outputs.artifact }}
+          path: prometheus.apk
           if-no-files-found: error

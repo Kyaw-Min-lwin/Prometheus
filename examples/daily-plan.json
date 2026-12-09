@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "date": "2026-12-09",
+  "availableMinutes": 75,
+  "tasks": [
+    {
+      "id": "2026-12-09-study-notes",
+      "title": "Summarise one AI lecture",
+      "description": "Review the lecture and write an outline in your own words.",
+      "category": "study",
+      "estimatedMinutes": 35,
+      "maxPoints": 10,
+      "maxXp": 20,
+      "expectedOutcome": "An outline with three key ideas and one worked example.",
+      "verificationMethod": "Paste the outline and explain what the worked example demonstrates.",
+      "allowPartial": true
+    },
+    {
+      "id": "2026-12-09-project-checkpoint",
+      "title": "Review a project checkpoint",
+      "description": "Review the most recent result and record one next action.",
+      "category": "project",
+      "estimatedMinutes": 25,
+      "maxPoints": 8,
+      "maxXp": 12,
+      "expectedOutcome": "A brief result, an observation and a concrete next action.",
+      "verificationMethod": "Paste your checkpoint note and link to the result if available.",
+      "allowPartial": false
+    }
+  ]
+}
