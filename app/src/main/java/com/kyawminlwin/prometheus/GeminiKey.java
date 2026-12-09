@@ -17,6 +17,14 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 final class GeminiKey {
+    static String parsePasted(String text) {
+        String value = text.trim();
+        if (!value.matches("(?:AQ\\.)?[A-Za-z0-9_-]{20,256}")) {
+            throw new IllegalArgumentException("Invalid API key format");
+        }
+        return value;
+    }
+
     private static final String ALIAS = "prometheus-gemini";
     private final SharedPreferences preferences;
 

@@ -170,8 +170,10 @@ public final class PlanActivity extends Activity {
         AlertDialog dialog = builder.create();
         dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(view -> {
-                    String value = key.getText().toString().trim();
-                    if (!value.matches("[A-Za-z0-9_-]{20,256}")) {
+                    String value;
+                    try {
+                        value = GeminiKey.parsePasted(key.getText().toString());
+                    } catch (IllegalArgumentException invalid) {
                         key.setError(getString(R.string.invalid_gemini_key));
                         return;
                     }

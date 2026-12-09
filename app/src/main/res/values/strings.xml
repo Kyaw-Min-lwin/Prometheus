@@ -7,7 +7,7 @@
     <string name="gemini_key_hint">Gemini API key</string>
     <string name="save_gemini_key">Save key</string>
     <string name="remove_gemini_key">Remove key</string>
-    <string name="invalid_gemini_key">Enter a valid-looking API key.</string>
+    <string name="invalid_gemini_key">Paste the complete API key from Google AI Studio.</string>
     <string name="gemini_key_unavailable">Open Gemini verification settings to set or replace your API key.</string>
     <string name="claim_verified">Verified · rewards credited</string>
     <string name="claim_partially_verified">%1$d%% verified · corresponding rewards credited</string>

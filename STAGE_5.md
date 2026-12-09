@@ -38,3 +38,6 @@ decision or finishing an older evidence revision cannot pay twice.
 APK signature verification. The certificate fingerprint matches the permanent
 Stage 4 certificate. [Download the signed Stage 5 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48234724958/artifacts/16251182599).
 Installation, data migration and live Gemini review on the Samsung are pending.
+
+Version 0.6.1 accepts Google AI Studio authentication keys with the `AQ.`
+prefix. Install it over Stage 5 and paste the complete key into the app.
