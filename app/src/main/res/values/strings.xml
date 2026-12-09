@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Prometheus</string>
-    <string name="launch_status">Stage 0 � App launched</string>
+    <string name="service_name">Prometheus app blocking</string>
+    <string name="service_description">Prometheus detects when a selected app opens and returns you to Home. It uses the app name from Android and has no access to window contents.</string>
+    <string name="service_connected">Accessibility service connected</string>
+    <string name="service_disconnected">Accessibility service disconnected</string>
+    <string name="accessibility_settings">Open accessibility settings</string>
+    <string name="blocking_enabled">Enable app blocking</string>
+    <string name="chrome_target">Selected for blocking: Chrome</string>
+    <string name="two_targets">Selected for blocking: Chrome and %1$s</string>
+    <string name="choose_app">Choose a second nonessential app</string>
+    <string name="chrome_only">Chrome only</string>
+    <string name="no_attempts">No interception attempts recorded</string>
+    <string name="interception_succeeded">Last interception: returned Home from %1$s</string>
+    <string name="interception_failed">Last interception: Android could not return Home from %1$s</string>
+    <string name="blocked_toast">Prometheus blocked %1$s</string>
 </resources>

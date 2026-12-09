@@ -64,6 +64,5 @@ stable signing key. Updates require the same app ID and a compatible signer.
 - Pushed Stage 0 to `main` and verified that [GitHub Actions run 1](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48222125027)
   built the debug APK, passed Android lint and verified the APK signature.
 - [Download the APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48222125027/artifacts/16245388389).
-- Stage 0 is awaiting installation and launch on the Galaxy A32 5G. Once
-  the launch screen is confirmed, start Stage 1 with Chrome and one chosen
-  nonessential app, and verify that essential apps and incoming calls stay usable.
+- Stage 0 passed on 9 December 2026. Kyaw confirmed the launch screen
+  appeared on the Galaxy A32 5G. See [Stage 1](STAGE_1.md) for the blocking test.
