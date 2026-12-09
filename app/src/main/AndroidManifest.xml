@@ -36,6 +36,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".PlanActivity" android:exported="false" />
+        <activity android:name=".RecordsActivity" android:exported="false" android:label="@string/open_records" />
         <activity android:name=".GymActivity" android:exported="false" android:label="@string/open_gym" />
         <activity android:name=".ReminderActivity" android:exported="false" android:label="@string/reminders" />
         <receiver android:name=".ReminderReceiver" android:exported="false">

@@ -1,6 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Prometheus</string>
+    <string name="open_records">Skills and projects</string>
+    <string name="records_skills">Skills</string>
+    <string name="records_projects">Projects</string>
+    <string name="add_skill">Add skill</string>
+    <string name="edit_skill">Edit skill</string>
+    <string name="add_project">Add project</string>
+    <string name="edit_project">Edit project</string>
+    <string name="record_title">Title</string>
+    <string name="record_title_required">Enter a title.</string>
+    <string name="record_title_duplicate">A record with this title already exists.</string>
+    <string name="skill_level">Level</string>
+    <string name="skill_notes">Skill notes</string>
+    <string name="project_summary">Summary</string>
+    <string name="project_decisions">Decisions</string>
+    <string name="project_blockers">Blockers</string>
+    <string name="project_next_step">Next step</string>
+    <string name="record_detail">%1$s: %2$s</string>
+    <string name="record_verified_progress">Verified task progress</string>
+    <string name="record_verified_task">%1$s · %2$d%% verified · %3$s</string>
+    <string name="link_task_records">Link skill or project</string>
+    <string name="link_task_explanation">Verified progress appears in the chosen records. You can create records from Skills and projects.</string>
+    <string name="no_skill_link">No skill</string>
+    <string name="no_project_link">No project</string>
+    <string name="save_record">Save</string>
+    <string name="export_records">Export Markdown</string>
+    <string name="records_exported">Markdown exported.</string>
+    <string name="records_export_failed">The Markdown file could not be saved.</string>
+    <string name="add_draft_skills">Add draft skills</string>
+    <string name="add_selected_skills">Add selected skills</string>
+    <string-array name="skill_levels">
+        <item>Draft</item>
+        <item>Studied</item>
+        <item>Understood</item>
+        <item>Applied</item>
+    </string-array>
+    <string-array name="starter_topics">
+        <item>Python</item>
+        <item>Calculus I</item>
+        <item>Machine learning and evaluation</item>
+        <item>Reinforcement learning</item>
+        <item>Quantum computing fundamentals</item>
+        <item>Software architecture</item>
+    </string-array>
+    <string-array name="starter_prompts">
+        <item>Review which scripts you can write, test and maintain independently.</item>
+        <item>Review limits, derivatives and integrals. Note any topics you want to practice.</item>
+        <item>Check whether you can compare a classifier against a baseline and explain its metrics.</item>
+        <item>Review reward design, value functions and how to evaluate a policy.</item>
+        <item>Review amplitudes, measurement, phase and small circuits.</item>
+        <item>Record which design patterns and architectural trade-offs you can explain or apply.</item>
+    </string-array>
     <string name="open_gym">Gym check-in</string>
     <string name="set_gym_location">Set gym to my current location</string>
     <string name="gym_anchor_confirmation">Set or replace the saved gym location with your current position?</string>

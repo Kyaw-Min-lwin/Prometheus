@@ -92,6 +92,7 @@ public final class PlanActivity extends Activity {
         DailyPlan.Task task = item.task;
         heading(task.title);
         label(taskSummary(task));
+        button(content, getString(R.string.link_task_records), () -> RecordsActivity.linkTask(this, task.id));
         if (item.submittedAt != null) {
             renderReview(item);
             label(getString(R.string.submitted_evidence, item.evidence));

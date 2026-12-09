@@ -34,7 +34,7 @@ jobs:
           source_apk=app/build/outputs/apk/debug/app-debug.apk
           if [[ -z "$PROMETHEUS_KEYSTORE" && -z "$PROMETHEUS_KEYSTORE_PASSWORD" ]]; then
             cp "$source_apk" prometheus.apk
-            echo "artifact=prometheus-stage-6-preview" >> "$GITHUB_OUTPUT"
+            echo "artifact=prometheus-stage-7-preview" >> "$GITHUB_OUTPUT"
           else
             : "${PROMETHEUS_KEYSTORE:?Configure the signing keystore}"
             : "${PROMETHEUS_KEYSTORE_PASSWORD:?Configure the signing password}"
@@ -45,7 +45,7 @@ jobs:
             printf '%s' "$PROMETHEUS_KEYSTORE" | tr -d '\r\n' | base64 --decode > "$keyfile"
             "$signer" sign --ks "$keyfile" --ks-type PKCS12 --ks-key-alias prometheus \
               --ks-pass env:PROMETHEUS_KEYSTORE_PASSWORD --out prometheus.apk "$source_apk"
-            echo "artifact=prometheus-stage-6" >> "$GITHUB_OUTPUT"
+            echo "artifact=prometheus-stage-7" >> "$GITHUB_OUTPUT"
           fi
           "$signer" verify --print-certs prometheus.apk
       - uses: actions/upload-artifact@v4

@@ -37,6 +37,13 @@
             android:textAllCaps="false" />
 
         <Button
+            android:id="@+id/open_records"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/open_records"
+            android:textAllCaps="false" />
+
+        <Button
             android:id="@+id/open_reminders"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

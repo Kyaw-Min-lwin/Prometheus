@@ -38,6 +38,4 @@ Stage 7 adds separate skill and project records and Markdown export.
 
 [GitHub Actions run 10](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48239407310) passed the automated tests and Android lint
 and verified the APK with the permanent Stage 4 and Stage 5 certificate.
-[Download the signed Stage 6 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48239407310/artifacts/16253897021). In-place
-installation, live OpenAI, gym location and notification delivery still
-need Samsung confirmation.
+[Download the signed Stage 6 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48239407310/artifacts/16253897021). Kyaw confirmed the in-place update, OpenAI reviews, gym check-ins and reminders worked on the Samsung. See [Stage 7](STAGE_7.md).
