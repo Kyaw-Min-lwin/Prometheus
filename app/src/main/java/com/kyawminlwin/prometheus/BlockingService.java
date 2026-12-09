@@ -31,6 +31,7 @@ public final class BlockingService extends AccessibilityService {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::advanceAllowance;
     private SharedPreferences preferences;
+    private UnlockStore store;
     private AllowanceTimer allowance;
     private String secondApp;
     private String foregroundPackage;
@@ -58,15 +59,18 @@ public final class BlockingService extends AccessibilityService {
         return instance != null;
     }
 
-    static void grantChromeAllowance() {
+    static UnlockStore.Purchase buyChromeAllowance() {
         BlockingService service = instance;
-        if (service == null || !service.isBlockingEnabled() || service.allowance.remainingMs() > 0) {
-            return;
+        if (service == null || !service.isBlockingEnabled()) {
+            return UnlockStore.Purchase.BLOCKING_UNAVAILABLE;
         }
-        service.allowance = new AllowanceTimer(AllowanceTimer.TRIAL_MS);
-        service.foregroundPackage = null;
-        service.saveRemaining();
-        service.refreshPackageFilter();
+        UnlockStore.Purchase purchase = service.store.buyChromeTime();
+        if (purchase == UnlockStore.Purchase.BOUGHT) {
+            service.allowance = new AllowanceTimer(AllowanceTimer.TRIAL_MS);
+            service.foregroundPackage = null;
+            service.refreshPackageFilter();
+        }
+        return purchase;
     }
 
     @Override
@@ -76,7 +80,8 @@ public final class BlockingService extends AccessibilityService {
             return;
         }
         preferences = BlockingSettings.preferences(this);
-        allowance = new AllowanceTimer(preferences.getLong(BlockingSettings.CHROME_REMAINING_MS, 0));
+        store = UnlockStore.get(this);
+        allowance = new AllowanceTimer(store.read().chromeMs);
         String keyboard = Settings.Secure.getString(getContentResolver(),
                 Settings.Secure.DEFAULT_INPUT_METHOD);
         ComponentName keyboardComponent = keyboard == null ? null
@@ -200,7 +205,7 @@ public final class BlockingService extends AccessibilityService {
     }
 
     private void saveRemaining() {
-        preferences.edit().putLong(BlockingSettings.CHROME_REMAINING_MS, allowance.remainingMs()).apply();
+        store.checkpoint(allowance.remainingMs());
     }
 
     private void returnHome(String packageName, long now) {

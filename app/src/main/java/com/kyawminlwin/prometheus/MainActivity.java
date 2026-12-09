@@ -20,12 +20,14 @@ import java.util.Set;
 
 public final class MainActivity extends Activity {
     private SharedPreferences preferences;
+    private UnlockStore store;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         preferences = BlockingSettings.preferences(this);
+        store = UnlockStore.get(this);
 
         CheckBox blocking = findViewById(R.id.blocking_enabled);
         blocking.setChecked(preferences.getBoolean(BlockingSettings.ENABLED, false));
@@ -36,8 +38,29 @@ public final class MainActivity extends Activity {
         findViewById(R.id.accessibility_settings).setOnClickListener(view ->
                 startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         findViewById(R.id.choose_app).setOnClickListener(view -> chooseSecondApp());
-        findViewById(R.id.grant_allowance).setOnClickListener(view -> {
-            BlockingService.grantChromeAllowance();
+        findViewById(R.id.add_test_points).setOnClickListener(view -> {
+            store.addTestCredit();
+            showPurchaseMessage(R.string.test_credit_added);
+            showStatus();
+        });
+        findViewById(R.id.buy_allowance).setOnClickListener(view -> {
+            UnlockStore.Purchase purchase = BlockingService.buyChromeAllowance();
+            int message;
+            switch (purchase) {
+                case BOUGHT:
+                    message = R.string.purchase_succeeded;
+                    break;
+                case ALREADY_UNLOCKED:
+                    message = R.string.purchase_already_unlocked;
+                    break;
+                case INSUFFICIENT_POINTS:
+                    message = R.string.purchase_insufficient_points;
+                    break;
+                default:
+                    message = R.string.purchase_blocking_unavailable;
+                    break;
+            }
+            showPurchaseMessage(message);
             showStatus();
         });
     }
@@ -59,13 +82,26 @@ public final class MainActivity extends Activity {
         targets.setText(second == null ? getString(R.string.chrome_target)
                 : getString(R.string.two_targets, BlockingSettings.appLabel(this, second)));
 
-        long remainingMs = preferences.getLong(BlockingSettings.CHROME_REMAINING_MS, 0);
-        long seconds = (remainingMs + 999) / 1000;
+        UnlockStore.Snapshot wallet = store.read();
+        long seconds = (wallet.chromeMs + 999) / 1000;
         TextView allowance = findViewById(R.id.allowance_remaining);
         allowance.setText(getString(R.string.chrome_allowance_remaining, seconds / 60, seconds % 60));
-        Button grant = findViewById(R.id.grant_allowance);
-        grant.setEnabled(BlockingService.isConnected() && remainingMs == 0
+        Button buy = findViewById(R.id.buy_allowance);
+        buy.setText(getString(R.string.buy_chrome_allowance, UnlockStore.CHROME_PRICE));
+        buy.setEnabled(BlockingService.isConnected() && wallet.chromeMs == 0
                 && preferences.getBoolean(BlockingSettings.ENABLED, false));
+        Button testPoints = findViewById(R.id.add_test_points);
+        testPoints.setText(getString(R.string.add_test_points, UnlockStore.TEST_CREDIT));
+        TextView balances = findViewById(R.id.wallet_balances);
+        balances.setText(getString(R.string.wallet_balances, wallet.points, wallet.xp));
+        TextView history = findViewById(R.id.point_history);
+        List<String> changes = new ArrayList<>();
+        for (int delta : store.recentPointChanges()) {
+            changes.add(delta > 0 ? getString(R.string.point_credit, delta)
+                    : getString(R.string.point_purchase, -delta));
+        }
+        history.setText(changes.isEmpty() ? getString(R.string.no_point_changes)
+                : String.join("\n", changes));
 
         TextView result = findViewById(R.id.last_result);
         String lastPackage = preferences.getString(BlockingSettings.LAST_PACKAGE, null);
@@ -76,6 +112,11 @@ public final class MainActivity extends Activity {
         int message = preferences.getBoolean(BlockingSettings.LAST_SUCCESS, false)
                 ? R.string.interception_succeeded : R.string.interception_failed;
         result.setText(getString(message, BlockingSettings.appLabel(this, lastPackage)));
+    }
+
+    private void showPurchaseMessage(int message) {
+        TextView status = findViewById(R.id.purchase_status);
+        status.setText(message);
     }
 
     private void chooseSecondApp() {

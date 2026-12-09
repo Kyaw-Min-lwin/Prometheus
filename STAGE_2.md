@@ -40,4 +40,5 @@ Stage 3 starts after confirming the allowance on the phone.
 
 [GitHub Actions run 3](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48225968188) built the APK, passed three timer tests and
 Android lint, and verified the APK signature. [Download the Stage 2 APK
-ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48225968188/artifacts/16247153204). Timer behavior on the Samsung is pending.
+ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48225968188/artifacts/16247153204). Kyaw confirmed on the Samsung Galaxy A32 5G that Chrome consumed the allowance
+only while in use and returned to Home when it reached zero. See [Stage 3](STAGE_3.md).
