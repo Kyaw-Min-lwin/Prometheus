@@ -2,6 +2,26 @@
 <resources>
     <string name="app_name">Prometheus</string>
     <string name="open_records">Skills and projects</string>
+    <string name="open_records_sync">Sync Markdown</string>
+    <string name="sync_instructions">Create an editable sync file, edit its value lines in a text editor, then open it here to review and merge the changes.</string>
+    <string name="sync_last_export">Last sync export: %1$s</string>
+    <string name="sync_last_import">Last applied import: %1$s</string>
+    <string name="sync_never">None yet</string>
+    <string name="sync_create_revision">Create sync file</string>
+    <string name="sync_import_revision">Open edited sync file</string>
+    <string name="sync_conflict_history">View last conflict and both versions</string>
+    <string name="sync_working">Working with the selected file…</string>
+    <string name="sync_export_success">Sync file created. Edit its value lines and open it here when ready.</string>
+    <string name="sync_review_changes">Review sync changes</string>
+    <string name="sync_no_changes">There are no new changes from this file.</string>
+    <string name="sync_apply_summary">Apply file edits to %1$d record(s)?</string>
+    <string name="sync_apply">Apply changes</string>
+    <string name="sync_conflict_summary">%1$d field(s) changed in both places. Choose which values to use for these conflicts. Other edits are merged, and both conflict versions are saved.</string>
+    <string name="sync_keep_phone">Keep phone values</string>
+    <string name="sync_keep_file">Use file values</string>
+    <string name="sync_import_success">Sync changes applied. Create a fresh file before the next round of external edits.</string>
+    <string name="sync_duplicate_title">Two records would have the same title. Edit the titles and try again.</string>
+    <string name="sync_file_failed">Could not complete the file operation. Try again or choose a different document location.</string>
     <string name="records_skills">Skills</string>
     <string name="records_projects">Projects</string>
     <string name="add_skill">Add skill</string>

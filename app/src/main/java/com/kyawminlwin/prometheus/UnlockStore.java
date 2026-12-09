@@ -24,7 +24,7 @@ final class UnlockStore extends SQLiteOpenHelper {
     }
 
     UnlockStore(Context context, String name) {
-        super(context, name, null, 4);
+        super(context, name, null, 5);
         this.context = context;
     }
 
@@ -44,11 +44,12 @@ final class UnlockStore extends SQLiteOpenHelper {
         PlanStore.createTables(db);
         ReviewStore.createTables(db);
         RecordsStore.createTables(db);
+        RecordsSyncStore.createTables(db);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        if (newVersion != 4 || oldVersion < 1 || oldVersion >= newVersion) {
+        if (newVersion != 5 || oldVersion < 1 || oldVersion >= newVersion) {
             throw new IllegalStateException("Missing database migration from " + oldVersion + " to " + newVersion);
         }
         if (oldVersion == 1) {
@@ -57,7 +58,10 @@ final class UnlockStore extends SQLiteOpenHelper {
         if (oldVersion <= 2) {
             ReviewStore.createTables(db);
         }
-        RecordsStore.createTables(db);
+        if (oldVersion <= 3) {
+            RecordsStore.createTables(db);
+        }
+        RecordsSyncStore.createTables(db);
     }
 
     Snapshot read() {

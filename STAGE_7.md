@@ -36,5 +36,4 @@ Stage 8 covers optional synchronisation and integrations.
 
 [GitHub Actions run 12](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48377436545) passed the automated tests and Android lint.
 The APK uses the established Prometheus signing certificate. [Download the
-signed Stage 7 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48377436545/artifacts/16323391620). Updating, linking tasks and
-saving exports on the Samsung still need confirmation.
+signed Stage 7 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48377436545/artifacts/16323391620). Kyaw confirmed the skills screen, adding skills and linking a skill to a task. Both Markdown exports can be tested with [Stage 8](STAGE_8.md).

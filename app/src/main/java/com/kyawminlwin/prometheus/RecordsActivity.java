@@ -41,6 +41,11 @@ public final class RecordsActivity extends Activity {
         ScrollView viewport = scroll(content);
         viewport.setFitsSystemWindows(true);
         setContentView(viewport);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
         render();
     }
 
@@ -60,6 +65,7 @@ public final class RecordsActivity extends Activity {
         projects.setEnabled(showingSkills);
 
         button(content, R.string.export_records, this::chooseExport);
+        button(content, R.string.open_records_sync, () -> startActivity(new Intent(this, RecordsSyncActivity.class)));
         if (showingSkills) {
             button(content, R.string.add_skill, () -> editSkill(null));
             button(content, R.string.add_draft_skills, this::chooseDrafts);
