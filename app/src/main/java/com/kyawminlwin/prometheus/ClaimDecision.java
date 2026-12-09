@@ -1,0 +1,81 @@
+package com.kyawminlwin.prometheus;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+final class ClaimDecision {
+    static final String VERIFIED = "verified";
+    static final String PARTIAL = "partial_verified";
+    static final String NEEDS = "needs_evidence";
+    static final String ERROR = "error";
+
+    final String status;
+    final int percent;
+    final String reason;
+    final String question;
+
+    private ClaimDecision(String status, int percent, String reason, String question) {
+        this.status = status;
+        this.percent = percent;
+        this.reason = reason;
+        this.question = question;
+    }
+
+    static ClaimDecision pending(String reason, String question) {
+        return new ClaimDecision(NEEDS, 0, reason, question);
+    }
+
+    static ClaimDecision error(String reason) {
+        return new ClaimDecision(ERROR, 0, reason, "");
+    }
+
+    static ClaimDecision localCheck(PlanStore.ScheduledTask claim) {
+        if (claim.evidence.trim().length() < 20) {
+            return pending("The claim does not contain enough detail.",
+                    "What did you complete? Provide the result requested in the task.");
+        }
+        if (isReading(claim) && claim.source.trim().length() < 40) {
+            return pending("The reading claim needs source material.",
+                    "Paste a relevant passage from the material, then explain it in your own words.");
+        }
+        return null;
+    }
+
+    static ClaimDecision parse(JSONObject data, PlanStore.ScheduledTask claim) throws JSONException {
+        String status = field(data, "status", 32);
+        String reason = field(data, "reason", 600);
+        String question = field(data, "question", 400);
+        String quote = field(data, "evidenceQuote", 400);
+        Object raw = data.opt("verifiedPercent");
+        if (!(raw instanceof Integer) || reason.isEmpty()) {
+            throw new JSONException("Invalid decision.");
+        }
+        int percent = (int) raw;
+        if (NEEDS.equals(status) && percent == 0 && !question.isEmpty()) {
+            return pending(reason, question);
+        }
+        boolean earned = VERIFIED.equals(status) && percent == 100 && claim.progress == 100
+                || PARTIAL.equals(status) && percent > 0 && percent < 100
+                && claim.task.partial && percent <= claim.progress;
+        if (!earned || quote.length() < 12 || !(isReading(claim)
+                ? claim.source.contains(quote)
+                : claim.evidence.contains(quote) || claim.source.contains(quote))) {
+            return pending("The decision did not match the claim or its supplied evidence.",
+                    "Provide a specific result and supporting excerpt or example.");
+        }
+        return new ClaimDecision(status, percent, reason, question);
+    }
+
+    static boolean isReading(PlanStore.ScheduledTask claim) {
+        String category = claim.task.category.toLowerCase(java.util.Locale.ROOT);
+        return category.contains("read") || category.contains("book");
+    }
+
+    private static String field(JSONObject data, String key, int limit) throws JSONException {
+        Object value = data.opt(key);
+        if (!(value instanceof String) || ((String) value).length() > limit) {
+            throw new JSONException("Invalid decision field.");
+        }
+        return ((String) value).trim();
+    }
+}

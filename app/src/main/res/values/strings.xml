@@ -1,6 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Prometheus</string>
+    <string name="gemini_settings">Gemini verification settings</string>
+    <string name="gemini_key_setup">Enter a dedicated Gemini API key. Prometheus encrypts it on this phone.</string>
+    <string name="gemini_key_saved">A Gemini key is stored on this phone. Enter a key to replace it.</string>
+    <string name="gemini_key_hint">Gemini API key</string>
+    <string name="save_gemini_key">Save key</string>
+    <string name="remove_gemini_key">Remove key</string>
+    <string name="invalid_gemini_key">Enter a valid-looking API key.</string>
+    <string name="gemini_key_unavailable">Open Gemini verification settings to set or replace your API key.</string>
+    <string name="claim_verified">Verified · rewards credited</string>
+    <string name="claim_partially_verified">%1$d%% verified · corresponding rewards credited</string>
+    <string name="review_claim">Review claim</string>
+    <string name="review_in_progress">Review in progress</string>
+    <string name="add_evidence">Add or revise evidence</string>
+    <string name="source_excerpt_hint">Supporting source excerpt</string>
+    <string name="save_evidence">Save evidence</string>
+    <string name="evidence_not_saved">Check the evidence and task status, then try again.</string>
+    <string name="view_review_request">View latest review request</string>
+    <string name="gemini_send_notice">This request will send the task, claimed progress, recorded session duration and the evidence shown below to Google Gemini.</string>
+    <string name="send_to_gemini">Send to Gemini</string>
+    <string name="review_request_failed">The review request could not be prepared.</string>
+    <string name="gemini_review_failed">Gemini could not return a valid review. The claim is still pending.</string>
     <string name="open_plan">Daily plan</string>
     <string name="plan_date">Plan date: %1$s</string>
     <string name="paste_plan">Paste plan JSON</string>
@@ -45,16 +66,14 @@
     <string name="chrome_only">Chrome only</string>
     <string name="chrome_allowance_remaining">Chrome allowance remaining: %1$d:%2$02d</string>
     <string name="wallet_balances">%1$d points · %2$d XP</string>
-    <string name="add_test_points">Add %1$d test points</string>
     <string name="buy_chrome_allowance">Unlock Chrome for 2 minutes (%1$d points)</string>
-    <string name="test_credit_added">Test points added.</string>
     <string name="purchase_succeeded">Chrome unlocked for 2 minutes of use.</string>
     <string name="purchase_already_unlocked">Use your remaining Chrome time before buying more.</string>
     <string name="purchase_insufficient_points">You need more points to unlock Chrome.</string>
     <string name="purchase_blocking_unavailable">Connect the accessibility service and enable app blocking first.</string>
     <string name="recent_point_activity">Recent point activity</string>
     <string name="no_point_changes">No point activity yet</string>
-    <string name="point_credit">Added %1$d test points</string>
+    <string name="point_credit">Added %1$d points</string>
     <string name="point_purchase">Spent %1$d points on Chrome time</string>
     <string name="no_attempts">No interception attempts recorded</string>
     <string name="interception_succeeded">Last interception: returned Home from %1$s</string>

@@ -65,7 +65,7 @@ final class PlanStore {
         List<ScheduledTask> tasks = new ArrayList<>();
         try (Cursor rows = database.getReadableDatabase().rawQuery(
                 "SELECT id, title, description, category, minutes, max_points, max_xp, outcome, "
-                        + "verification, allow_partial, started_at, submitted_at, progress, evidence "
+                        + "verification, allow_partial, started_at, submitted_at, progress, evidence, source, revision "
                         + "FROM plan_tasks WHERE scheduled_date = ? ORDER BY position, id",
                 new String[] {date})) {
             while (rows.moveToNext()) {
@@ -73,7 +73,8 @@ final class PlanStore {
                         rows.getString(2), rows.getString(3), rows.getInt(4), rows.getInt(5),
                         rows.getInt(6), rows.getString(7), rows.getString(8), rows.getInt(9) != 0);
                 tasks.add(new ScheduledTask(task, rows.isNull(10) ? null : rows.getLong(10),
-                        rows.isNull(11) ? null : rows.getLong(11), rows.getInt(12), rows.getString(13)));
+                        rows.isNull(11) ? null : rows.getLong(11), rows.getInt(12), rows.getString(13),
+                        rows.getString(14), rows.getInt(15)));
             }
         }
         return tasks;
@@ -127,13 +128,18 @@ final class PlanStore {
         final Long submittedAt;
         final int progress;
         final String evidence;
+        final String source;
+        final int revision;
 
-        ScheduledTask(DailyPlan.Task task, Long startedAt, Long submittedAt, int progress, String evidence) {
+        ScheduledTask(DailyPlan.Task task, Long startedAt, Long submittedAt, int progress,
+                String evidence, String source, int revision) {
             this.task = task;
             this.startedAt = startedAt;
             this.submittedAt = submittedAt;
             this.progress = progress;
             this.evidence = evidence;
+            this.source = source;
+            this.revision = revision;
         }
     }
 }

@@ -72,13 +72,6 @@
             android:layout_marginTop="20dp"
             android:textAppearance="?android:attr/textAppearanceMedium" />
 
-        <Button
-            android:id="@+id/add_test_points"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textAllCaps="false" />
-
         <TextView
             android:id="@+id/allowance_remaining"
             android:layout_width="match_parent"

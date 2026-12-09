@@ -40,11 +40,6 @@ public final class MainActivity extends Activity {
         findViewById(R.id.choose_app).setOnClickListener(view -> chooseSecondApp());
         findViewById(R.id.open_plan).setOnClickListener(view ->
                 startActivity(new Intent(this, PlanActivity.class)));
-        findViewById(R.id.add_test_points).setOnClickListener(view -> {
-            store.addTestCredit();
-            showPurchaseMessage(R.string.test_credit_added);
-            showStatus();
-        });
         findViewById(R.id.buy_allowance).setOnClickListener(view -> {
             UnlockStore.Purchase purchase = BlockingService.buyChromeAllowance();
             int message;
@@ -92,8 +87,6 @@ public final class MainActivity extends Activity {
         buy.setText(getString(R.string.buy_chrome_allowance, UnlockStore.CHROME_PRICE));
         buy.setEnabled(BlockingService.isConnected() && wallet.chromeMs == 0
                 && preferences.getBoolean(BlockingSettings.ENABLED, false));
-        Button testPoints = findViewById(R.id.add_test_points);
-        testPoints.setText(getString(R.string.add_test_points, UnlockStore.TEST_CREDIT));
         TextView balances = findViewById(R.id.wallet_balances);
         balances.setText(getString(R.string.wallet_balances, wallet.points, wallet.xp));
         TextView history = findViewById(R.id.point_history);

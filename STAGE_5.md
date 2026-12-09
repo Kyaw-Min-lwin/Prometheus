@@ -1,0 +1,33 @@
+# Prometheus Stage 5
+
+Stage 4 passed on the Samsung, and the permanently signed build was installed.
+Stage 5 adds evidence checks and reviews through Gemini 3.1 Flash-Lite.
+
+In **Daily plan**, open **Gemini verification settings** and enter a dedicated
+Gemini API key. The app encrypts the key on the phone. In a submitted task,
+use **Add or revise evidence** to supply notes, a worked example or a relevant
+excerpt. Choose **Review claim**, inspect the exact request, then confirm
+**Send to Gemini**. The latest request for the current revision is visible on
+the task. Earlier requests are retained in the private on-device database.
+
+The request includes the task, user-entered evidence, optional source excerpt
+and recorded session duration. Session timing does not prove that work happened.
+The app does not observe app usage during a task session or open evidence links.
+Reading claims require a source excerpt. Google receives only the data shown
+in the request and the API credential used to authenticate it.
+
+Incomplete, failed and malformed reviews remain pending. Reward amounts are
+calculated on-device from the verified progress and task caps. Partial rewards
+are cumulative, rounded down and credited only for an increase. Replaying a
+decision or finishing an older evidence revision cannot pay twice.
+
+## Samsung test
+
+1. Update the signed Stage 4 installation and check that saved plans survive.
+2. Review a reading claim without an excerpt. It should ask for evidence and
+   grant no rewards before any request to Google.
+3. Review a study or coding claim with concrete supporting evidence and inspect
+   the request before confirming. Check the decision, reasoning and wallet.
+4. Review a partial claim, add new evidence, and check that total rewards
+   stay under the caps. Retry or reopen the app to check for duplicate rewards.
+5. Test a conflicting claim or an invalid API key. The claim should stay pending.

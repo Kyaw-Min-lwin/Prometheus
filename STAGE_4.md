@@ -55,4 +55,4 @@ preview APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/482302
 was then used for the [verified signed build](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48232843125). Download the
 [signed Stage 4 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48232843125/artifacts/16250921230). The expected SHA-256
 signing certificate fingerprint for future updates is
-`ebda4fd58c3e01186c9d0fe7fb09328e131dcdbe5dfc9bd68b3c441663fb25be`. The initial signed installation on the Samsung is pending.
+`ebda4fd58c3e01186c9d0fe7fb09328e131dcdbe5dfc9bd68b3c441663fb25be`. Kyaw confirmed the signed edition installed on the Samsung. See [Stage 5](STAGE_5.md).

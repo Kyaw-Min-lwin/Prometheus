@@ -16,28 +16,38 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.DateFormat;
+import java.security.GeneralSecurityException;
 import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Consumer;
 
 public final class PlanActivity extends Activity {
     private static final int PICK_PLAN = 1;
     private static final String SELECTED_DATE = "selected_date";
     private PlanStore store;
+    private ReviewStore reviews;
+    private GeminiKey geminiKey;
+    private final Set<String> reviewing = new HashSet<>();
     private LocalDate selectedDate;
     private LinearLayout content;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        store = new PlanStore(UnlockStore.get(this));
+        UnlockStore database = UnlockStore.get(this);
+        store = new PlanStore(database);
+        reviews = new ReviewStore(database);
+        geminiKey = new GeminiKey(this);
         selectedDate = state == null ? LocalDate.now() : LocalDate.parse(state.getString(SELECTED_DATE));
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
@@ -64,6 +74,7 @@ public final class PlanActivity extends Activity {
                     render();
                 }));
         button(content, getString(R.string.paste_plan), this::pastePlan);
+        button(content, getString(R.string.gemini_settings), this::configureGemini);
         button(content, getString(R.string.open_plan_file), () -> {
             Intent request = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("*/*");
@@ -83,7 +94,7 @@ public final class PlanActivity extends Activity {
         heading(task.title);
         label(taskSummary(task));
         if (item.submittedAt != null) {
-            label(getString(R.string.task_pending, item.progress, time(item.submittedAt)));
+            renderReview(item);
             label(getString(R.string.submitted_evidence, item.evidence));
         } else if (item.startedAt != null) {
             label(getString(R.string.task_started, time(item.startedAt)));
@@ -109,6 +120,156 @@ public final class PlanActivity extends Activity {
                 render();
             }));
         }
+    }
+
+    private void renderReview(PlanStore.ScheduledTask claim) {
+        ReviewStore.Result latest = reviews.latest(claim);
+        int credited = reviews.highest(claim.task.id);
+        if (credited == 100) {
+            label(getString(R.string.claim_verified));
+        } else {
+            label(getString(R.string.task_pending, claim.progress, time(claim.submittedAt)));
+            if (credited > 0) {
+                label(getString(R.string.claim_partially_verified, credited));
+            }
+        }
+        if (latest != null) {
+            if (latest.reason != null) {
+                label(latest.reason);
+            }
+            if (latest.question != null && !latest.question.isEmpty()) {
+                label(latest.question);
+            }
+            if (latest.request != null) {
+                button(content, getString(R.string.view_review_request), () -> notice(latest.request));
+            }
+        }
+        if (reviewing.contains(claim.task.id)) {
+            label(getString(R.string.review_in_progress));
+        } else if (credited < 100) {
+            if (latest == null || !ClaimDecision.PARTIAL.equals(latest.status)) {
+                button(content, getString(R.string.review_claim), () -> previewReview(claim));
+            }
+            button(content, getString(R.string.add_evidence), () -> reviseEvidence(claim));
+        }
+    }
+
+    private void configureGemini() {
+        EditText key = new EditText(this);
+        key.setHint(R.string.gemini_key_hint);
+        key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        key.setSaveEnabled(false);
+        key.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle(R.string.gemini_settings)
+                .setMessage(geminiKey.configured() ? R.string.gemini_key_saved : R.string.gemini_key_setup)
+                .setView(dialogContent(key)).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.save_gemini_key, null);
+        if (geminiKey.configured()) {
+            builder.setNeutralButton(R.string.remove_gemini_key, (dialog, which) -> geminiKey.clear());
+        }
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    String value = key.getText().toString().trim();
+                    if (!value.matches("[A-Za-z0-9_-]{20,256}")) {
+                        key.setError(getString(R.string.invalid_gemini_key));
+                        return;
+                    }
+                    try {
+                        geminiKey.save(value);
+                        key.setText("");
+                        dialog.dismiss();
+                    } catch (GeneralSecurityException | IOException error) {
+                        key.setError(getString(R.string.gemini_key_unavailable));
+                    }
+                }));
+        dialog.show();
+    }
+
+    private void reviseEvidence(PlanStore.ScheduledTask claim) {
+        EditText notes = field(R.string.evidence_hint, 3);
+        notes.setFilters(new InputFilter[] {new InputFilter.LengthFilter(DailyPlan.MAX_EVIDENCE)});
+        notes.setText(claim.evidence);
+        EditText source = field(R.string.source_excerpt_hint, 3);
+        source.setFilters(new InputFilter[] {new InputFilter.LengthFilter(DailyPlan.MAX_EVIDENCE)});
+        source.setText(claim.source);
+        EditText progress = new EditText(this);
+        progress.setInputType(InputType.TYPE_CLASS_NUMBER);
+        progress.setHint(R.string.progress_hint);
+        progress.setText(Integer.toString(claim.progress));
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.add_evidence)
+                .setView(claim.task.partial ? dialogContent(notes, source, progress) : dialogContent(notes, source))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.save_evidence, null).create();
+        dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    int percent;
+                    try {
+                        percent = claim.task.partial ? Integer.parseInt(progress.getText().toString()) : 100;
+                        if (percent < 1 || percent > 100) {
+                            throw new NumberFormatException();
+                        }
+                    } catch (NumberFormatException invalid) {
+                        progress.setError(getString(R.string.invalid_progress));
+                        return;
+                    }
+                    if (reviews.revise(claim, percent, notes.getText().toString(), source.getText().toString())) {
+                        dialog.dismiss();
+                        render();
+                    } else {
+                        notes.setError(getString(R.string.evidence_not_saved));
+                    }
+                }));
+        dialog.show();
+    }
+
+    private void previewReview(PlanStore.ScheduledTask claim) {
+        ClaimDecision local = ClaimDecision.localCheck(claim);
+        if (local != null) {
+            long attempt = reviews.begin(claim, null);
+            reviews.finish(attempt, claim, local);
+            render();
+            return;
+        }
+        try {
+            VerificationProvider provider = new GeminiVerifier(geminiKey.read());
+            String request = provider.requestBody(claim);
+            String preview = getString(R.string.gemini_send_notice) + "\n\n"
+                    + new JSONObject(request).toString(2);
+            new AlertDialog.Builder(this).setTitle(R.string.review_claim).setMessage(preview)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.send_to_gemini, (dialog, which) ->
+                            sendReview(claim, provider, request)).show();
+        } catch (GeneralSecurityException | IOException | IllegalArgumentException unavailable) {
+            notice(getString(R.string.gemini_key_unavailable));
+        } catch (JSONException invalid) {
+            notice(getString(R.string.review_request_failed));
+        }
+    }
+
+    private void sendReview(PlanStore.ScheduledTask claim, VerificationProvider provider, String request) {
+        long attempt = reviews.begin(claim, request);
+        if (attempt < 0) {
+            render();
+            return;
+        }
+        reviewing.add(claim.task.id);
+        render();
+        new Thread(() -> {
+            ClaimDecision result;
+            try {
+                result = provider.verify(request, claim);
+            } catch (IOException | JSONException unavailable) {
+                result = ClaimDecision.error(getString(R.string.gemini_review_failed));
+            }
+            reviews.finish(attempt, claim, result);
+            runOnUiThread(() -> {
+                reviewing.remove(claim.task.id);
+                if (!isFinishing() && !isDestroyed()) {
+                    render();
+                }
+            });
+        }, "claim-verification").start();
     }
 
     private String taskSummary(DailyPlan.Task task) {
