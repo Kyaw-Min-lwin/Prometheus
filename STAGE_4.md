@@ -46,3 +46,10 @@ that copy in place.
 
 Stage 5 takes pending claims through evidence verification and controlled
 reward awards.
+
+## Build status
+
+[GitHub Actions run 6](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48230240279) built the preview, passed the plan, wallet and
+timer tests and Android lint, and verified the APK signature. [Download the
+preview APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48230240279/artifacts/16249679178). The Samsung test and permanent
+signing setup are pending.
