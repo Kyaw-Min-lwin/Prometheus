@@ -41,3 +41,11 @@ folder, or connect to ChatGPT. Daily plans can still be imported manually.
    and inspect the saved conflict.
 4. Try opening an interrupted or incomplete export. It should be rejected
    without changing records. Export a fresh file to retry.
+
+## Build status
+
+[GitHub Actions run 13](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48380826776) passed the automated tests and Android lint.
+The APK uses the established Prometheus signing certificate. [Download the
+signed Stage 8 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48380826776/artifacts/16322234401). Both Markdown exports,
+the Android picker and the full on-device sync flow still need Samsung
+confirmation.
