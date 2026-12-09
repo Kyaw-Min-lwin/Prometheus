@@ -16,7 +16,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-final class GeminiKey {
+final class ProviderKey {
     static String parsePasted(String text) {
         String value = text.trim();
         if (!value.matches("(?:AQ\\.)?[A-Za-z0-9_-]{20,256}")) {
@@ -25,11 +25,14 @@ final class GeminiKey {
         return value;
     }
 
-    private static final String ALIAS = "prometheus-gemini";
     private final SharedPreferences preferences;
+    private final String alias;
 
-    GeminiKey(Context context) {
-        preferences = context.getSharedPreferences("verification_credentials", Context.MODE_PRIVATE);
+    ProviderKey(Context context, ReviewEngine engine) {
+        boolean gemini = engine == ReviewEngine.GEMINI;
+        alias = gemini ? "prometheus-gemini" : "prometheus-openai";
+        preferences = context.getSharedPreferences(
+                gemini ? "verification_credentials" : "verification_credentials_openai", Context.MODE_PRIVATE);
     }
 
     boolean configured() {
@@ -64,7 +67,7 @@ final class GeminiKey {
     private SecretKey key(boolean create) throws GeneralSecurityException, IOException {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
-        SecretKey existing = (SecretKey) store.getKey(ALIAS, null);
+        SecretKey existing = (SecretKey) store.getKey(alias, null);
         if (existing != null) {
             return existing;
         }
@@ -72,7 +75,7 @@ final class GeminiKey {
             throw new GeneralSecurityException("Key unavailable");
         }
         KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-        generator.init(new KeyGenParameterSpec.Builder(ALIAS,
+        generator.init(new KeyGenParameterSpec.Builder(alias,
                 KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
                 .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());

@@ -10,17 +10,17 @@ public final class GeminiKeyTest {
 
     @Test
     public void acceptsAiStudioAuthenticationKeyAndTrimsClipboardWhitespace() {
-        assertEquals("AQ." + BODY, GeminiKey.parsePasted("  AQ." + BODY + "\r\n"));
+        assertEquals("AQ." + BODY, ProviderKey.parsePasted("  AQ." + BODY + "\r\n"));
     }
 
     @Test
     public void preservesExistingKeyFormat() {
-        assertEquals(BODY, GeminiKey.parsePasted(BODY));
+        assertEquals(BODY, ProviderKey.parsePasted(BODY));
     }
 
     @Test
     public void rejectsIncompleteKeysAndHeaderInjection() {
-        assertThrows(IllegalArgumentException.class, () -> GeminiKey.parsePasted("AQ."));
-        assertThrows(IllegalArgumentException.class, () -> GeminiKey.parsePasted("AQ." + BODY + "\r\nExtra: value"));
+        assertThrows(IllegalArgumentException.class, () -> ProviderKey.parsePasted("AQ."));
+        assertThrows(IllegalArgumentException.class, () -> ProviderKey.parsePasted("AQ." + BODY + "\r\nExtra: value"));
     }
 }

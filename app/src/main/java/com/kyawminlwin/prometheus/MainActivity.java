@@ -40,6 +40,10 @@ public final class MainActivity extends Activity {
         findViewById(R.id.choose_app).setOnClickListener(view -> chooseSecondApp());
         findViewById(R.id.open_plan).setOnClickListener(view ->
                 startActivity(new Intent(this, PlanActivity.class)));
+        findViewById(R.id.open_gym).setOnClickListener(view ->
+                startActivity(new Intent(this, GymActivity.class)));
+        findViewById(R.id.open_reminders).setOnClickListener(view ->
+                startActivity(new Intent(this, ReminderActivity.class)));
         findViewById(R.id.buy_allowance).setOnClickListener(view -> {
             UnlockStore.Purchase purchase = BlockingService.buyChromeAllowance();
             int message;

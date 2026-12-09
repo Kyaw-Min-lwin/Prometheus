@@ -29,6 +29,20 @@
             android:text="@string/open_plan"
             android:textAllCaps="false" />
 
+        <Button
+            android:id="@+id/open_gym"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/open_gym"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/open_reminders"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/reminders"
+            android:textAllCaps="false" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

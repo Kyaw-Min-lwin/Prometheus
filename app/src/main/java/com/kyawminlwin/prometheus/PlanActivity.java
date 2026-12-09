@@ -36,7 +36,6 @@ public final class PlanActivity extends Activity {
     private static final String SELECTED_DATE = "selected_date";
     private PlanStore store;
     private ReviewStore reviews;
-    private GeminiKey geminiKey;
     private final Set<String> reviewing = new HashSet<>();
     private LocalDate selectedDate;
     private LinearLayout content;
@@ -47,7 +46,6 @@ public final class PlanActivity extends Activity {
         UnlockStore database = UnlockStore.get(this);
         store = new PlanStore(database);
         reviews = new ReviewStore(database);
-        geminiKey = new GeminiKey(this);
         selectedDate = state == null ? LocalDate.now() : LocalDate.parse(state.getString(SELECTED_DATE));
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
@@ -74,7 +72,8 @@ public final class PlanActivity extends Activity {
                     render();
                 }));
         button(content, getString(R.string.paste_plan), this::pastePlan);
-        button(content, getString(R.string.gemini_settings), this::configureGemini);
+        button(content, getString(R.string.review_settings, ReviewEngine.selected(this).label),
+                this::chooseReviewProvider);
         button(content, getString(R.string.open_plan_file), () -> {
             Intent request = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("*/*");
@@ -154,35 +153,57 @@ public final class PlanActivity extends Activity {
         }
     }
 
-    private void configureGemini() {
+    private void chooseReviewProvider() {
+        ReviewEngine[] choices = ReviewEngine.values();
+        CharSequence[] names = {choices[0].label, choices[1].label};
+        new AlertDialog.Builder(this).setTitle(R.string.choose_review_provider)
+                .setItems(names, (dialog, which) -> configureProvider(choices[which]))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void configureProvider(ReviewEngine engine) {
+        ProviderKey credential = new ProviderKey(this, engine);
+        EditText model = new EditText(this);
+        model.setSingleLine();
+        model.setHint(R.string.review_model);
+        model.setText(engine.model(this));
         EditText key = new EditText(this);
-        key.setHint(R.string.gemini_key_hint);
+        key.setHint(R.string.review_key_hint);
         key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         key.setSaveEnabled(false);
         key.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
-        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle(R.string.gemini_settings)
-                .setMessage(geminiKey.configured() ? R.string.gemini_key_saved : R.string.gemini_key_setup)
-                .setView(dialogContent(key)).setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.save_gemini_key, null);
-        if (geminiKey.configured()) {
-            builder.setNeutralButton(R.string.remove_gemini_key, (dialog, which) -> geminiKey.clear());
+        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle(engine.label)
+                .setMessage(credential.configured() ? R.string.review_key_saved : R.string.review_key_setup)
+                .setView(dialogContent(model, key)).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.use_review_provider, null);
+        if (credential.configured()) {
+            builder.setNeutralButton(R.string.remove_gemini_key, (dialog, which) -> credential.clear());
         }
         AlertDialog dialog = builder.create();
         dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(view -> {
-                    String value;
-                    try {
-                        value = GeminiKey.parsePasted(key.getText().toString());
-                    } catch (IllegalArgumentException invalid) {
-                        key.setError(getString(R.string.invalid_gemini_key));
+                    String selectedModel = model.getText().toString().trim();
+                    if (!ReviewEngine.validModel(selectedModel)) {
+                        model.setError(getString(R.string.invalid_review_model));
+                        return;
+                    }
+                    String value = key.getText().toString().trim();
+                    if (value.isEmpty() && !credential.configured()) {
+                        key.setError(getString(R.string.review_key_setup));
                         return;
                     }
                     try {
-                        geminiKey.save(value);
+                        if (!value.isEmpty()) {
+                            credential.save(engine.parseKey(value));
+                        }
+                        engine.select(this, selectedModel);
                         key.setText("");
                         dialog.dismiss();
+                        render();
+                    } catch (IllegalArgumentException invalid) {
+                        key.setError(getString(R.string.invalid_review_key));
                     } catch (GeneralSecurityException | IOException error) {
-                        key.setError(getString(R.string.gemini_key_unavailable));
+                        key.setError(getString(R.string.review_key_unavailable));
                     }
                 }));
         dialog.show();
@@ -234,16 +255,17 @@ public final class PlanActivity extends Activity {
             return;
         }
         try {
-            VerificationProvider provider = new GeminiVerifier(geminiKey.read());
+            ReviewEngine engine = ReviewEngine.selected(this);
+            VerificationProvider provider = engine.verifier(this, new ProviderKey(this, engine).read());
             String request = provider.requestBody(claim);
-            String preview = getString(R.string.gemini_send_notice) + "\n\n"
+            String preview = getString(R.string.review_send_notice, engine.label, engine.model(this)) + "\n\n"
                     + new JSONObject(request).toString(2);
             new AlertDialog.Builder(this).setTitle(R.string.review_claim).setMessage(preview)
                     .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.send_to_gemini, (dialog, which) ->
+                    .setPositiveButton(getString(R.string.send_to_review_provider, engine.label), (dialog, which) ->
                             sendReview(claim, provider, request)).show();
         } catch (GeneralSecurityException | IOException | IllegalArgumentException unavailable) {
-            notice(getString(R.string.gemini_key_unavailable));
+            notice(getString(R.string.review_key_unavailable));
         } catch (JSONException invalid) {
             notice(getString(R.string.review_request_failed));
         }
@@ -262,7 +284,7 @@ public final class PlanActivity extends Activity {
             try {
                 result = provider.verify(request, claim);
             } catch (IOException | JSONException unavailable) {
-                result = ClaimDecision.error(getString(R.string.gemini_review_failed));
+                result = ClaimDecision.error(getString(R.string.provider_review_failed));
             }
             reviews.finish(attempt, claim, result);
             runOnUiThread(() -> {
