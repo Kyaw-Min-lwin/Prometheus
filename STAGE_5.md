@@ -41,3 +41,5 @@ Installation, data migration and live Gemini review on the Samsung are pending.
 
 Version 0.6.1 accepts Google AI Studio authentication keys with the `AQ.`
 prefix. Install it over Stage 5 and paste the complete key into the app.
+[Download signed 0.6.1 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48237926188/artifacts/16253451286). The build passed the
+input regression tests and retained the permanent signing certificate.
