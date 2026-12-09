@@ -61,6 +61,9 @@ stable signing key. Updates require the same app ID and a compatible signer.
   The shell could not resolve the Gradle or Android SDK download hosts.
 - Codex Cloud environment listing failed. The connected GitHub account
   exposed no matching Prometheus repository in its installed repositories.
-- Build, APK signature verification and Samsung installation/launch are
-  pending. Next, run the workflow in a private Prometheus repository with
-  Actions enabled, or build on a machine with the tools above.
+- Pushed Stage 0 to `main` and verified that [GitHub Actions run 1](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48222125027)
+  built the debug APK, passed Android lint and verified the APK signature.
+- [Download the APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48222125027/artifacts/16245388389).
+- Stage 0 is awaiting installation and launch on the Galaxy A32 5G. Once
+  the launch screen is confirmed, start Stage 1 with Chrome and one chosen
+  nonessential app, and verify that essential apps and incoming calls stay usable.
