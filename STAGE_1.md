@@ -31,3 +31,9 @@ If Chrome stays open, note the connection status, where you opened Chrome
 from and the last interception result. Stage 2 starts after the Samsung
 interception test and checks whether a two-minute allowance counts only active
 use and blocks again at expiry.
+
+## Build status
+
+[GitHub Actions run 2](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48223903287) built the APK, passed Android lint and
+verified the signature. [Download the Stage 1 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48223903287/artifacts/16247220960).
+Interception and essential-app behavior still need confirmation on the Samsung.
