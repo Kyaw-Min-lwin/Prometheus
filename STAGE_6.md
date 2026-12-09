@@ -33,3 +33,11 @@ upgrade was not exercised because Stage 4 was uninstalled first.
    Android delivery delays while the phone is idle.
 
 Stage 7 adds separate skill and project records and Markdown export.
+
+## Build status
+
+[GitHub Actions run 10](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48239407310) passed the automated tests and Android lint
+and verified the APK with the permanent Stage 4 and Stage 5 certificate.
+[Download the signed Stage 6 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48239407310/artifacts/16253897021). In-place
+installation, live OpenAI, gym location and notification delivery still
+need Samsung confirmation.
