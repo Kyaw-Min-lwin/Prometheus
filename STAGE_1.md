@@ -36,4 +36,7 @@ use and blocks again at expiry.
 
 [GitHub Actions run 2](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48223903287) built the APK, passed Android lint and
 verified the signature. [Download the Stage 1 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48223903287/artifacts/16247220960).
-Interception and essential-app behavior still need confirmation on the Samsung.
+On the Samsung Galaxy A32 5G, Chrome and TikTok both returned to Home.
+The first installation required replacing the Stage 0 APK and allowing
+restricted settings. Essential-app and incoming-call observations can be
+recorded during the [Stage 2 test](STAGE_2.md).

@@ -59,6 +59,20 @@
             android:textAllCaps="false" />
 
         <TextView
+            android:id="@+id/allowance_remaining"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" />
+
+        <Button
+            android:id="@+id/grant_allowance"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/grant_chrome_allowance"
+            android:textAllCaps="false" />
+
+        <TextView
             android:id="@+id/last_result"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

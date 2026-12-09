@@ -8,6 +8,7 @@ import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.util.Pair;
+import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.TextView;
 
@@ -28,11 +29,17 @@ public final class MainActivity extends Activity {
 
         CheckBox blocking = findViewById(R.id.blocking_enabled);
         blocking.setChecked(preferences.getBoolean(BlockingSettings.ENABLED, false));
-        blocking.setOnCheckedChangeListener((button, checked) ->
-                preferences.edit().putBoolean(BlockingSettings.ENABLED, checked).apply());
+        blocking.setOnCheckedChangeListener((button, checked) -> {
+            preferences.edit().putBoolean(BlockingSettings.ENABLED, checked).apply();
+            showStatus();
+        });
         findViewById(R.id.accessibility_settings).setOnClickListener(view ->
                 startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         findViewById(R.id.choose_app).setOnClickListener(view -> chooseSecondApp());
+        findViewById(R.id.grant_allowance).setOnClickListener(view -> {
+            BlockingService.grantChromeAllowance();
+            showStatus();
+        });
     }
 
     @Override
@@ -51,6 +58,14 @@ public final class MainActivity extends Activity {
         String second = preferences.getString(BlockingSettings.SECOND_APP, null);
         targets.setText(second == null ? getString(R.string.chrome_target)
                 : getString(R.string.two_targets, BlockingSettings.appLabel(this, second)));
+
+        long remainingMs = preferences.getLong(BlockingSettings.CHROME_REMAINING_MS, 0);
+        long seconds = (remainingMs + 999) / 1000;
+        TextView allowance = findViewById(R.id.allowance_remaining);
+        allowance.setText(getString(R.string.chrome_allowance_remaining, seconds / 60, seconds % 60));
+        Button grant = findViewById(R.id.grant_allowance);
+        grant.setEnabled(BlockingService.isConnected() && remainingMs == 0
+                && preferences.getBoolean(BlockingSettings.ENABLED, false));
 
         TextView result = findViewById(R.id.last_result);
         String lastPackage = preferences.getString(BlockingSettings.LAST_PACKAGE, null);

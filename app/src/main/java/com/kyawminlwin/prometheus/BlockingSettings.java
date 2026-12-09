@@ -18,6 +18,7 @@ final class BlockingSettings {
     static final String SECOND_APP = "second_app";
     static final String LAST_PACKAGE = "last_package";
     static final String LAST_SUCCESS = "last_success";
+    static final String CHROME_REMAINING_MS = "chrome_remaining_ms";
 
     private BlockingSettings() {}
 
