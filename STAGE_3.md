@@ -29,3 +29,10 @@ before storing real plans or relying on in-place upgrades.
 
 Stage 4 adds daily plan import and task-session tracking after the wallet and
 purchase pass the phone test.
+
+## Build status
+
+[GitHub Actions run 5](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48228072062) built the APK, passed the timer and SQLite wallet
+tests and Android lint, and verified the APK signature. [Download the Stage 3
+APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48228072062/artifacts/16248561568). The wallet and purchase still need an
+on-device check on the Samsung.
