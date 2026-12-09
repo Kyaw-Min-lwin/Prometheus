@@ -51,5 +51,5 @@ reward awards.
 
 [GitHub Actions run 6](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48230240279) built the preview, passed the plan, wallet and
 timer tests and Android lint, and verified the APK signature. [Download the
-preview APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48230240279/artifacts/16249679178). The Samsung test and permanent
-signing setup are pending.
+preview APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48230240279/artifacts/16249679178). Kyaw confirmed the Stage 4 Samsung checks passed. The permanent signing key
+still needs to be configured before using Prometheus for real plans.
