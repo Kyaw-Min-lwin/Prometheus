@@ -31,3 +31,10 @@ decision or finishing an older evidence revision cannot pay twice.
 4. Review a partial claim, add new evidence, and check that total rewards
    stay under the caps. Retry or reopen the app to check for duplicate rewards.
 5. Test a conflicting claim or an invalid API key. The claim should stay pending.
+
+## Build status
+
+[GitHub Actions run 8](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48234724958) passed automated tests, Android lint and
+APK signature verification. The certificate fingerprint matches the permanent
+Stage 4 certificate. [Download the signed Stage 5 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48234724958/artifacts/16251182599).
+Installation, data migration and live Gemini review on the Samsung are pending.
