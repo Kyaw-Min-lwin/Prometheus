@@ -7,6 +7,10 @@ android {
     compileSdk 35
     buildToolsVersion '34.0.0'
 
+    testOptions.unitTests.all {
+        systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2'
+    }
+
     defaultConfig {
         applicationId 'com.kyawminlwin.prometheus'
         minSdk 26
