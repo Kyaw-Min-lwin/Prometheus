@@ -7,160 +7,251 @@ import android.content.SharedPreferences;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.util.Pair;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.TextView;
 
 import java.text.Collator;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 public final class MainActivity extends Activity {
     private SharedPreferences preferences;
-    private UnlockStore store;
+    private UnlockStore wallet;
+    private AccessStore access;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         preferences = BlockingSettings.preferences(this);
-        store = UnlockStore.get(this);
-
-        CheckBox blocking = findViewById(R.id.blocking_enabled);
-        blocking.setChecked(preferences.getBoolean(BlockingSettings.ENABLED, false));
-        blocking.setOnCheckedChangeListener((button, checked) -> {
-            preferences.edit().putBoolean(BlockingSettings.ENABLED, checked).apply();
-            showStatus();
-        });
+        wallet = UnlockStore.get(this);
+        access = new AccessStore(this, wallet);
         findViewById(R.id.accessibility_settings).setOnClickListener(view ->
                 startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        findViewById(R.id.choose_app).setOnClickListener(view -> chooseSecondApp());
-        findViewById(R.id.open_plan).setOnClickListener(view ->
-                startActivity(new Intent(this, PlanActivity.class)));
-        findViewById(R.id.open_records).setOnClickListener(view ->
-                startActivity(new Intent(this, RecordsActivity.class)));
-        findViewById(R.id.open_gym).setOnClickListener(view ->
-                startActivity(new Intent(this, GymActivity.class)));
-        findViewById(R.id.open_reminders).setOnClickListener(view ->
-                startActivity(new Intent(this, ReminderActivity.class)));
-        findViewById(R.id.buy_allowance).setOnClickListener(view -> {
-            UnlockStore.Purchase purchase = BlockingService.buyChromeAllowance();
-            int message;
-            switch (purchase) {
-                case BOUGHT:
-                    message = R.string.purchase_succeeded;
-                    break;
-                case ALREADY_UNLOCKED:
-                    message = R.string.purchase_already_unlocked;
-                    break;
-                case INSUFFICIENT_POINTS:
-                    message = R.string.purchase_insufficient_points;
-                    break;
-                default:
-                    message = R.string.purchase_blocking_unavailable;
-                    break;
+        findViewById(R.id.setup_access).setOnClickListener(view -> chooseEssentials());
+        findViewById(R.id.choose_app).setOnClickListener(view -> chooseRestrictions());
+        findViewById(R.id.buy_allowance).setOnClickListener(view -> chooseSession());
+        findViewById(R.id.end_session).setOnClickListener(view -> {
+            if (BlockingService.isConnected()) {
+                BlockingService.endSession();
+            } else {
+                access.end(LocalDate.now());
             }
-            showPurchaseMessage(message);
             showStatus();
         });
+        findViewById(R.id.open_plan).setOnClickListener(view -> startActivity(new Intent(this, PlanActivity.class)));
+        findViewById(R.id.open_records).setOnClickListener(view -> startActivity(new Intent(this, RecordsActivity.class)));
+        findViewById(R.id.open_gym).setOnClickListener(view -> startActivity(new Intent(this, GymActivity.class)));
+        findViewById(R.id.open_reminders).setOnClickListener(view -> startActivity(new Intent(this, ReminderActivity.class)));
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        BlockingService.configurationChanged();
         showStatus();
         findViewById(R.id.service_status).postDelayed(this::showStatus, 500);
     }
 
+    private AccessStore.State current() {
+        BlockingService.configurationChanged();
+        return access.state(LocalDate.now());
+    }
+
     private void showStatus() {
-        TextView service = findViewById(R.id.service_status);
-        service.setText(BlockingService.isConnected()
-                ? R.string.service_connected : R.string.service_disconnected);
-
-        TextView targets = findViewById(R.id.blocking_targets);
-        String second = preferences.getString(BlockingSettings.SECOND_APP, null);
-        targets.setText(second == null ? getString(R.string.chrome_target)
-                : getString(R.string.two_targets, BlockingSettings.appLabel(this, second)));
-
-        UnlockStore.Snapshot wallet = store.read();
-        long seconds = (wallet.chromeMs + 999) / 1000;
-        TextView allowance = findViewById(R.id.allowance_remaining);
-        allowance.setText(getString(R.string.chrome_allowance_remaining, seconds / 60, seconds % 60));
-        Button buy = findViewById(R.id.buy_allowance);
-        buy.setText(getString(R.string.buy_chrome_allowance, UnlockStore.CHROME_PRICE));
-        buy.setEnabled(BlockingService.isConnected() && wallet.chromeMs == 0
-                && preferences.getBoolean(BlockingSettings.ENABLED, false));
-        TextView balances = findViewById(R.id.wallet_balances);
-        balances.setText(getString(R.string.wallet_balances, wallet.points, wallet.xp));
-        TextView history = findViewById(R.id.point_history);
+        AccessStore.State state = access.state(LocalDate.now());
+        boolean connected = BlockingService.isConnected();
+        set(R.id.service_status, getString(!state.configured ? R.string.access_setup_status
+                : connected ? R.string.access_running : R.string.service_disconnected));
+        findViewById(R.id.setup_access).setVisibility(state.configured ? android.view.View.GONE : android.view.View.VISIBLE);
+        findViewById(R.id.choose_app).setEnabled(state.configured);
+        Set<String> restricted = access.restrictions(BlockingSettings.protectedPackages(this));
+        set(R.id.blocking_targets, getString(R.string.access_restricted, names(restricted)));
+        set(R.id.allowance_remaining, getString(R.string.access_daily, time(state.clockBehind ? 0 : state.buffer)));
+        String session = state.pkg == null ? getString(R.string.access_no_session)
+                : getString(state.paidSession ? R.string.access_paid_session : R.string.access_buffer_session,
+                        BlockingSettings.appLabel(this, state.pkg), time(state.remaining));
+        set(R.id.access_session, state.clockBehind ? getString(R.string.access_clock_behind) : session);
+        set(R.id.access_paid_saved, state.paidBalance == 0 ? "" : getString(R.string.access_paid_saved,
+                BlockingSettings.appLabel(this, state.paidPackage), time(state.paidBalance)));
+        findViewById(R.id.end_session).setEnabled(state.pkg != null);
+        Button request = findViewById(R.id.buy_allowance);
+        request.setText(state.buffer == 0 ? R.string.access_request_paid : R.string.access_request_buffer);
+        request.setEnabled(connected && state.configured && !state.clockBehind && state.pkg == null
+                && !restricted.isEmpty());
+        UnlockStore.Snapshot balances = wallet.read();
+        set(R.id.wallet_balances, getString(R.string.wallet_balances, balances.points, balances.xp));
         List<String> changes = new ArrayList<>();
-        for (int delta : store.recentPointChanges()) {
+        for (int delta : wallet.recentPointChanges()) {
             changes.add(delta > 0 ? getString(R.string.point_credit, delta)
-                    : getString(R.string.point_purchase, -delta));
+                    : getString(R.string.access_point_purchase, -delta));
         }
-        history.setText(changes.isEmpty() ? getString(R.string.no_point_changes)
-                : String.join("\n", changes));
+        set(R.id.point_history, changes.isEmpty() ? getString(R.string.no_point_changes) : String.join("\n", changes));
+        String last = preferences.getString(BlockingSettings.LAST_PACKAGE, null);
+        set(R.id.last_result, last == null ? getString(R.string.no_attempts)
+                : getString(preferences.getBoolean(BlockingSettings.LAST_SUCCESS, false)
+                        ? R.string.interception_succeeded : R.string.interception_failed,
+                        BlockingSettings.appLabel(this, last)));
+    }
 
-        TextView result = findViewById(R.id.last_result);
-        String lastPackage = preferences.getString(BlockingSettings.LAST_PACKAGE, null);
-        if (lastPackage == null) {
-            result.setText(R.string.no_attempts);
+    private void chooseEssentials() {
+        Set<String> excluded = BlockingSettings.protectedPackages(this);
+        Set<String> migrated = access.restrictions(excluded);
+        Set<String> choices = launchable();
+        choices.addAll(migrated);
+        choices.removeAll(excluded);
+        choices.remove(BlockingSettings.CHROME);
+        pickMany(R.string.access_select_essentials, choices, essentials -> {
+            Set<String> targets = new LinkedHashSet<>(migrated);
+            targets.removeAll(essentials);
+            new AlertDialog.Builder(this).setTitle(R.string.access_confirm_setup)
+                    .setMessage(getString(R.string.access_confirm_setup_message, names(targets), names(essentials)))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.access_start_protection, (dialog, which) -> {
+                        access.configure(essentials);
+                        BlockingService.configurationChanged();
+                        showStatus();
+                    }).show();
+        });
+    }
+
+    private void chooseRestrictions() {
+        Set<String> protectedApps = BlockingSettings.protectedPackages(this);
+        Set<String> choices = launchable();
+        choices.removeAll(protectedApps);
+        choices.removeAll(access.restrictions(protectedApps));
+        choices.removeAll(access.essential());
+        pickMany(R.string.access_select_restrictions, choices, selected -> {
+            if (selected.isEmpty()) {
+                return;
+            }
+            new AlertDialog.Builder(this).setTitle(R.string.access_confirm_add)
+                    .setMessage(getString(R.string.access_confirm_add_message, names(selected)))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.access_confirm_add, (dialog, which) -> {
+                        access.addRestrictions(selected);
+                        BlockingService.configurationChanged();
+                        showStatus();
+                    }).show();
+        });
+    }
+
+    private void chooseSession() {
+        AccessStore.State state = current();
+        Set<String> choices = access.restrictions(BlockingSettings.protectedPackages(this));
+        choices.retainAll(launchable());
+        if (state.buffer == 0 && state.paidBalance > 0) {
+            choices.retainAll(java.util.Collections.singleton(state.paidPackage));
+        }
+        Map<String, String> apps = labels(choices);
+        if (apps.isEmpty()) {
+            set(R.id.purchase_status, getString(R.string.access_no_apps));
             return;
         }
-        int message = preferences.getBoolean(BlockingSettings.LAST_SUCCESS, false)
-                ? R.string.interception_succeeded : R.string.interception_failed;
-        result.setText(getString(message, BlockingSettings.appLabel(this, lastPackage)));
-    }
-
-    private void showPurchaseMessage(int message) {
-        TextView status = findViewById(R.id.purchase_status);
-        status.setText(message);
-    }
-
-    private void chooseSecondApp() {
-        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        Set<String> excluded = BlockingSettings.protectedPackages(this);
-        excluded.add(BlockingSettings.CHROME);
-        Set<String> seen = new HashSet<>();
-        List<Pair<String, String>> apps = new ArrayList<>();
-        for (ResolveInfo candidate : getPackageManager().queryIntentActivities(launcher, 0)) {
-            String packageName = candidate.activityInfo.packageName;
-            if (!excluded.contains(packageName) && seen.add(packageName)) {
-                apps.add(Pair.create(packageName, BlockingSettings.appLabel(this, packageName)));
-            }
-        }
-        Collator collator = Collator.getInstance();
-        apps.sort((left, right) -> collator.compare(left.second, right.second));
-
-        String selected = preferences.getString(BlockingSettings.SECOND_APP, null);
-        String[] options = new String[apps.size() + 1];
-        options[0] = getString(R.string.chrome_only);
-        int current = 0;
-        for (int index = 0; index < apps.size(); index++) {
-            Pair<String, String> app = apps.get(index);
-            options[index + 1] = app.second;
-            if (app.first.equals(selected)) {
-                current = index + 1;
-            }
-        }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.choose_app)
-                .setSingleChoiceItems(options, current, (dialog, which) -> {
-                    SharedPreferences.Editor editor = preferences.edit();
-                    if (which == 0) {
-                        editor.remove(BlockingSettings.SECOND_APP);
+        List<String> packages = new ArrayList<>(apps.keySet());
+        new AlertDialog.Builder(this).setTitle(R.string.access_choose_session_app)
+                .setItems(apps.values().toArray(new String[0]), (dialog, which) -> {
+                    String pkg = packages.get(which);
+                    if (state.buffer > 0) {
+                        offerDuration(pkg, state.buffer);
+                    } else if (state.paidBalance > 0) {
+                        start(pkg, 0, true);
                     } else {
-                        editor.putString(BlockingSettings.SECOND_APP,
-                                apps.get(which - 1).first);
+                        new AlertDialog.Builder(this).setMessage(getString(R.string.access_confirm_purchase,
+                                        AccessStore.PRICE, apps.get(pkg)))
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .setPositiveButton(R.string.access_confirm_buy, (view, button) -> start(pkg, 0, true))
+                                .show();
                     }
-                    editor.apply();
-                    dialog.dismiss();
-                    showStatus();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void offerDuration(String pkg, long balance) {
+        List<Long> values = new ArrayList<>();
+        List<String> options = new ArrayList<>();
+        for (long ms : new long[] {30_000, 60_000, 300_000, 900_000, 1_800_000}) {
+            if (ms < balance) {
+                values.add(ms);
+                options.add(time(ms));
+            }
+        }
+        values.add(balance);
+        options.add(getString(R.string.access_use_remainder, time(balance)));
+        new AlertDialog.Builder(this).setTitle(R.string.access_pick_duration)
+                .setItems(options.toArray(new String[0]), (dialog, which) -> start(pkg, values.get(which), false))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void start(String pkg, long duration, boolean paid) {
+        AccessStore.Result result = BlockingService.request(pkg, duration, paid);
+        int text;
+        switch (result) {
+            case STARTED: text = R.string.access_session_started; break;
+            case BUFFER_FIRST: text = R.string.access_buffer_first; break;
+            case INSUFFICIENT_POINTS: text = R.string.purchase_insufficient_points; break;
+            case ACTIVE_SESSION: text = R.string.access_end_first; break;
+            case PAID_TIME_RESERVED: text = R.string.access_paid_reserved; break;
+            case CLOCK_BEHIND: text = R.string.access_clock_behind; break;
+            case SERVICE_UNAVAILABLE: text = R.string.service_disconnected; break;
+            default: text = R.string.access_request_changed;
+        }
+        set(R.id.purchase_status, getString(text));
+        showStatus();
+    }
+
+    private void pickMany(int title, Set<String> choices, Consumer<Set<String>> confirm) {
+        Map<String, String> apps = labels(choices);
+        List<String> packages = new ArrayList<>(apps.keySet());
+        Set<String> selected = new LinkedHashSet<>();
+        new AlertDialog.Builder(this).setTitle(title)
+                .setMultiChoiceItems(apps.values().toArray(new String[0]), null, (dialog, index, checked) -> {
+                    if (checked) {
+                        selected.add(packages.get(index));
+                    } else {
+                        selected.remove(packages.get(index));
+                    }
+                }).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.access_review_selection, (dialog, which) -> confirm.accept(selected)).show();
+    }
+
+    private Set<String> launchable() {
+        Set<String> result = new LinkedHashSet<>();
+        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        for (ResolveInfo app : getPackageManager().queryIntentActivities(launcher, 0)) {
+            result.add(app.activityInfo.packageName);
+        }
+        return result;
+    }
+
+    private Map<String, String> labels(Set<String> packages) {
+        Map<String, String> values = new LinkedHashMap<>();
+        List<String> sorted = new ArrayList<>(packages);
+        Collator order = Collator.getInstance();
+        sorted.sort((a, b) -> order.compare(BlockingSettings.appLabel(this, a), BlockingSettings.appLabel(this, b)));
+        for (String pkg : sorted) {
+            values.put(pkg, BlockingSettings.appLabel(this, pkg) + " (" + pkg + ")");
+        }
+        return values;
+    }
+
+    private String names(Set<String> packages) {
+        return packages.isEmpty() ? getString(R.string.access_none) : String.join("\n", labels(packages).values());
+    }
+
+    private String time(long ms) {
+        long seconds = (ms + 999) / 1000;
+        return String.format(Locale.getDefault(), "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60);
+    }
+
+    private void set(int id, String text) {
+        TextView view = findViewById(id);
+        view.setText(text);
     }
 }

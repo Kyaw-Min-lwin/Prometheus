@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class UnlockStore extends SQLiteOpenHelper {
-    static final int CHROME_PRICE = 10;
     static final int TEST_CREDIT = 10;
 
     private static UnlockStore instance;
@@ -24,7 +23,7 @@ final class UnlockStore extends SQLiteOpenHelper {
     }
 
     UnlockStore(Context context, String name) {
-        super(context, name, null, 5);
+        super(context, name, null, 6);
         this.context = context;
     }
 
@@ -45,11 +44,12 @@ final class UnlockStore extends SQLiteOpenHelper {
         ReviewStore.createTables(db);
         RecordsStore.createTables(db);
         RecordsSyncStore.createTables(db);
+        AccessStore.createTables(db, context);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        if (newVersion != 5 || oldVersion < 1 || oldVersion >= newVersion) {
+        if (newVersion != 6 || oldVersion < 1 || oldVersion >= newVersion) {
             throw new IllegalStateException("Missing database migration from " + oldVersion + " to " + newVersion);
         }
         if (oldVersion == 1) {
@@ -61,7 +61,10 @@ final class UnlockStore extends SQLiteOpenHelper {
         if (oldVersion <= 3) {
             RecordsStore.createTables(db);
         }
-        RecordsSyncStore.createTables(db);
+        if (oldVersion <= 4) {
+            RecordsSyncStore.createTables(db);
+        }
+        AccessStore.createTables(db, context);
     }
 
     Snapshot read() {
@@ -90,30 +93,20 @@ final class UnlockStore extends SQLiteOpenHelper {
         }
     }
 
-    Purchase buyChromeTime() {
-        SQLiteDatabase db = getWritableDatabase();
-        db.beginTransaction();
-        try {
-            Snapshot current = read(db);
-            if (current.chromeMs > 0) {
-                return Purchase.ALREADY_UNLOCKED;
-            }
-            if (current.points < CHROME_PRICE) {
-                return Purchase.INSUFFICIENT_POINTS;
-            }
-            db.execSQL("UPDATE wallet SET points = points - ?, chrome_ms = ? WHERE id = 1",
-                    new Object[] {CHROME_PRICE, AllowanceTimer.TRIAL_MS});
-            insertTransaction(db, -CHROME_PRICE);
-            db.setTransactionSuccessful();
-            return Purchase.BOUGHT;
-        } finally {
-            db.endTransaction();
+    boolean debitAccess(SQLiteDatabase db, int points) {
+        if (!db.inTransaction() || points != AccessStore.PRICE) {
+            throw new IllegalStateException("Access debit requires the purchase transaction");
         }
-    }
-
-    void checkpoint(long remainingMs) {
-        getWritableDatabase().execSQL("UPDATE wallet SET chrome_ms = ? WHERE id = 1",
-                new Object[] {remainingMs});
+        try (android.database.sqlite.SQLiteStatement update = db.compileStatement(
+                "UPDATE wallet SET points=points-? WHERE id=1 AND points>=?")) {
+            update.bindLong(1, points);
+            update.bindLong(2, points);
+            if (update.executeUpdateDelete() != 1) {
+                return false;
+            }
+        }
+        insertTransaction(db, -points);
+        return true;
     }
 
     List<Integer> recentPointChanges() {
@@ -133,8 +126,6 @@ final class UnlockStore extends SQLiteOpenHelper {
         values.put("created_at_ms", System.currentTimeMillis());
         db.insertOrThrow("transactions", null, values);
     }
-
-    enum Purchase { BOUGHT, ALREADY_UNLOCKED, INSUFFICIENT_POINTS, BLOCKING_UNAVAILABLE }
 
     static final class Snapshot {
         final long points;

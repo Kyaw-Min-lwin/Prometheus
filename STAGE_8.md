@@ -49,3 +49,5 @@ The APK uses the established Prometheus signing certificate. [Download the
 signed Stage 8 APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48380826776/artifacts/16322234401). Both Markdown exports,
 the Android picker and the full on-device sync flow still need Samsung
 confirmation.
+
+Kyaw confirmed Markdown export, merge and conflict tests on the Samsung. The file picker did not offer Google Drive. See [V2 Stage 1](V2_STAGE_1.md).

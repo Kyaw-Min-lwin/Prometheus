@@ -114,7 +114,7 @@ public final class PlanStoreTest {
             previous.setVersion(1);
         }
         assertEquals(10, wallet.read().points);
-        assertEquals(32_000, wallet.read().chromeMs);
+        assertEquals(32_000, new AccessStore(context, wallet).state(java.time.LocalDate.parse(DATE)).paidBalance);
         plans.importPlan(DailyPlan.parse(json(DATE, 60, TASK)));
         assertEquals(1, plans.tasksFor(DATE).size());
     }

@@ -106,7 +106,7 @@ public final class RecordsStoreTest {
         }
         assertEquals(25, database.read().points);
         assertEquals(7, database.read().xp);
-        assertEquals(8000, database.read().chromeMs);
+        assertEquals(8000, new AccessStore(context, database).state(java.time.LocalDate.parse(DATE)).paidBalance);
         records.saveSkill(new RecordsStore.Skill(0, "Python", RecordsStore.Level.DRAFT, ""));
         assertEquals("Python", records.skills().get(0).title);
     }
