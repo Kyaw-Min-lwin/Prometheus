@@ -53,3 +53,13 @@
   in-app disable or removal path after setup.
 - SQLite migrates to version 6 in place. This stage uses the Java app and
   the existing local database, Gradle workflow and signing identity.
+
+## Build status
+
+[GitHub Actions run 14](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48473429316) passed automated tests and Android lint.
+The APK certificate matches Stage 8. [Download the signed APK ZIP](https://github.com/Kyaw-Min-lwin/Prometheus/actions/runs/48473429316/artifacts/16367182037).
+Installation, protection, timing, interruptions and actual midnight rollover
+on the Samsung still need phone verification. The automated suite exercised
+covered-app debit, overlapping observations, session replacement, a simulated
+UK midnight and DST, insufficient funds, duplicate requests, atomic rollback
+and migration of paid Chrome time.
