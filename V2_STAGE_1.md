@@ -63,3 +63,5 @@ on the Samsung still need phone verification. The automated suite exercised
 covered-app debit, overlapping observations, session replacement, a simulated
 UK midnight and DST, insufficient funds, duplicate requests, atomic rollback
 and migration of paid Chrome time.
+
+The Samsung setup and restriction selection were confirmed. Build 12 refreshes connection status while the dashboard is visible and checks each time request on tap. If disconnected it opens a recovery dialog. Phone timing and expiry verification remains pending.

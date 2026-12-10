@@ -229,4 +229,5 @@
     <string name="interception_succeeded">Last interception: returned Home from %1$s</string>
     <string name="interception_failed">Last interception: Android could not return Home from %1$s</string>
     <string name="blocked_toast">Prometheus blocked %1$s</string>
+    <string name="access_connect_help">Open Accessibility settings, select Installed apps or Installed services, and enable Prometheus. Return here and request time again once protection is connected.</string>
 </resources>

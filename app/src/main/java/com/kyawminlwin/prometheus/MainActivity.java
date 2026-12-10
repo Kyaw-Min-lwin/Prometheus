@@ -26,6 +26,17 @@ public final class MainActivity extends Activity {
     private UnlockStore wallet;
     private AccessStore access;
 
+    private boolean displayedConnection;
+    private LocalDate displayedDay;
+    private final Runnable checkStatus = new Runnable() {
+        @Override public void run() {
+            if (displayedConnection != BlockingService.isConnected() || !LocalDate.now().equals(displayedDay)) {
+                showStatus();
+            }
+            findViewById(R.id.service_status).postDelayed(this, 1000);
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -57,7 +68,13 @@ public final class MainActivity extends Activity {
         super.onResume();
         BlockingService.configurationChanged();
         showStatus();
-        findViewById(R.id.service_status).postDelayed(this::showStatus, 500);
+        findViewById(R.id.service_status).postDelayed(checkStatus, 1000);
+    }
+
+    @Override
+    protected void onPause() {
+        findViewById(R.id.service_status).removeCallbacks(checkStatus);
+        super.onPause();
     }
 
     private AccessStore.State current() {
@@ -68,6 +85,8 @@ public final class MainActivity extends Activity {
     private void showStatus() {
         AccessStore.State state = access.state(LocalDate.now());
         boolean connected = BlockingService.isConnected();
+        displayedConnection = connected;
+        displayedDay = LocalDate.now();
         set(R.id.service_status, getString(!state.configured ? R.string.access_setup_status
                 : connected ? R.string.access_running : R.string.service_disconnected));
         findViewById(R.id.setup_access).setVisibility(state.configured ? android.view.View.GONE : android.view.View.VISIBLE);
@@ -84,8 +103,6 @@ public final class MainActivity extends Activity {
         findViewById(R.id.end_session).setEnabled(state.pkg != null);
         Button request = findViewById(R.id.buy_allowance);
         request.setText(state.buffer == 0 ? R.string.access_request_paid : R.string.access_request_buffer);
-        request.setEnabled(connected && state.configured && !state.clockBehind && state.pkg == null
-                && !restricted.isEmpty());
         UnlockStore.Snapshot balances = wallet.read();
         set(R.id.wallet_balances, getString(R.string.wallet_balances, balances.points, balances.xp));
         List<String> changes = new ArrayList<>();
@@ -145,6 +162,20 @@ public final class MainActivity extends Activity {
 
     private void chooseSession() {
         AccessStore.State state = current();
+        if (!state.configured) {
+            chooseEssentials();
+            return;
+        }
+        if (state.clockBehind || state.pkg != null) {
+            new AlertDialog.Builder(this)
+                    .setMessage(state.clockBehind ? R.string.access_clock_behind : R.string.access_end_first)
+                    .setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        if (!BlockingService.isConnected()) {
+            showConnectionHelp();
+            return;
+        }
         Set<String> choices = access.restrictions(BlockingSettings.protectedPackages(this));
         choices.retainAll(launchable());
         if (state.buffer == 0 && state.paidBalance > 0) {
@@ -152,7 +183,8 @@ public final class MainActivity extends Activity {
         }
         Map<String, String> apps = labels(choices);
         if (apps.isEmpty()) {
-            set(R.id.purchase_status, getString(R.string.access_no_apps));
+            new AlertDialog.Builder(this).setMessage(R.string.access_no_apps)
+                    .setPositiveButton(android.R.string.ok, null).show();
             return;
         }
         List<String> packages = new ArrayList<>(apps.keySet());
@@ -171,6 +203,14 @@ public final class MainActivity extends Activity {
                                 .show();
                     }
                 }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void showConnectionHelp() {
+        new AlertDialog.Builder(this).setTitle(R.string.service_disconnected)
+                .setMessage(R.string.access_connect_help)
+                .setPositiveButton(R.string.accessibility_settings, (dialog, which) ->
+                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                .setNegativeButton(android.R.string.cancel, null).show();
     }
 
     private void offerDuration(String pkg, long balance) {
@@ -199,7 +239,7 @@ public final class MainActivity extends Activity {
             case ACTIVE_SESSION: text = R.string.access_end_first; break;
             case PAID_TIME_RESERVED: text = R.string.access_paid_reserved; break;
             case CLOCK_BEHIND: text = R.string.access_clock_behind; break;
-            case SERVICE_UNAVAILABLE: text = R.string.service_disconnected; break;
+            case SERVICE_UNAVAILABLE: showStatus(); showConnectionHelp(); return;
             default: text = R.string.access_request_changed;
         }
         set(R.id.purchase_status, getString(text));
