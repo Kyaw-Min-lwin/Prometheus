@@ -38,7 +38,25 @@ final class ClaimDecision {
             return pending("The reading claim needs source material.",
                     "Paste a relevant passage from the material, then explain it in your own words.");
         }
+        if (isReading(claim) && claim.source.replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT)
+                .contains(claim.evidence.trim().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT))) {
+            return pending("The explanation repeats the supplied passage.",
+                    "How would you apply the idea in this passage to a new example?");
+        }
+        if (shortSession(claim) && (claim.source.trim().length() < 20
+                || claim.source.trim().equalsIgnoreCase(claim.evidence.trim()))) {
+            return pending("Your recorded session was " + (claim.submittedAt - claim.startedAt) / 1000
+                    + " seconds for " + claim.progress + "% of a " + claim.task.minutes + " minute task.",
+                    "What made this possible? Explain any earlier work in your notes and add a separate "
+                    + "result, worked example or excerpt in the source field.");
+        }
         return null;
+    }
+
+    static boolean shortSession(PlanStore.ScheduledTask claim) {
+        // Under a fifth of the proportional estimate warrants a follow-up, even for partial claims.
+        long estimate = claim.task.minutes * 60_000L * claim.progress / 100;
+        return claim.submittedAt - claim.startedAt < estimate / 5;
     }
 
     static ClaimDecision parse(JSONObject data, PlanStore.ScheduledTask claim) throws JSONException {
