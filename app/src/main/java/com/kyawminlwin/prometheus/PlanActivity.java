@@ -5,7 +5,9 @@ import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.database.sqlite.SQLiteConstraintException;
+import android.graphics.Color;
 import android.net.Uri;
+import android.view.View;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -25,6 +27,8 @@ import java.nio.charset.StandardCharsets;
 import java.text.DateFormat;
 import java.security.GeneralSecurityException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.Date;
 import java.util.List;
 import java.util.HashSet;
@@ -33,6 +37,7 @@ import java.util.function.Consumer;
 
 public final class PlanActivity extends Activity {
     private static final int PICK_PLAN = 1;
+    private static final int DISCUSS_PLAN = 2;
     private static final String SELECTED_DATE = "selected_date";
     private PlanStore store;
     private ReviewStore reviews;
@@ -65,34 +70,92 @@ public final class PlanActivity extends Activity {
 
     private void render() {
         content.removeAllViews();
-        heading(getString(R.string.open_plan));
-        button(content, getString(R.string.plan_date, selectedDate.toString()), () ->
-                pickDate(date -> {
-                    selectedDate = date;
-                    render();
-                }));
-        button(content, getString(R.string.paste_plan), this::pastePlan);
-        button(content, getString(R.string.review_settings, ReviewEngine.selected(this).label),
-                this::chooseReviewProvider);
-        button(content, getString(R.string.open_plan_file), () -> {
-            Intent request = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("*/*");
-            startActivityForResult(request, PICK_PLAN);
-        });
+        boolean today = selectedDate.equals(LocalDate.now());
+        String date = selectedDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL));
+        TextView title = new TextView(this);
+        title.setText(today ? R.string.daily_today : R.string.open_plan);
+        title.setTextSize(34);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
+        title.setTextColor(Color.rgb(243, 230, 203));
+        content.addView(title);
+        label(date);
+
         List<PlanStore.ScheduledTask> tasks = store.tasksFor(selectedDate.toString());
         if (tasks.isEmpty()) {
-            label(getString(R.string.no_tasks_for_day));
+            TextView prompt = new TextView(this);
+            prompt.setText(R.string.daily_empty);
+            prompt.setTextSize(17);
+            prompt.setLineSpacing(dp(3), 1);
+            prompt.setPadding(0, dp(28), 0, dp(16));
+            content.addView(prompt);
+        } else {
+            int minutes = tasks.stream().mapToInt(item -> item.task.minutes).sum();
+            label(getResources().getQuantityString(R.plurals.daily_overview, tasks.size(), tasks.size(), minutes));
         }
+
+        Button discuss = button(content, getString(tasks.isEmpty()
+                ? R.string.daily_plan_together : R.string.daily_discuss), () -> {
+            Intent chat = new Intent(this, AssistantActivity.class)
+                    .putExtra("plan_mode", true)
+                    .putExtra("plan_date", selectedDate.toString());
+            startActivityForResult(chat, DISCUSS_PLAN);
+        });
+        discuss.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255, 183, 124)));
+        discuss.setTextColor(Color.rgb(20, 37, 34));
+        button(content, getString(R.string.daily_options), this::showOptions);
         for (PlanStore.ScheduledTask task : tasks) {
             renderTask(task);
         }
     }
 
+    private void showOptions() {
+        CharSequence[] options = {
+                getString(R.string.daily_other_day),
+                getString(R.string.review_settings, ReviewEngine.selected(this).label),
+                getString(R.string.paste_plan),
+                getString(R.string.open_plan_file)
+        };
+        new AlertDialog.Builder(this).setTitle(R.string.daily_options)
+                .setItems(options, (dialog, which) -> {
+                    switch (which) {
+                        case 0:
+                            pickDate(date -> {
+                                selectedDate = date;
+                                render();
+                            });
+                            break;
+                        case 1:
+                            chooseReviewProvider();
+                            break;
+                        case 2:
+                            pastePlan();
+                            break;
+                        case 3:
+                            Intent request = new Intent(Intent.ACTION_GET_CONTENT)
+                                    .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                            startActivityForResult(request, PICK_PLAN);
+                            break;
+                    }
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
     private void renderTask(PlanStore.ScheduledTask item) {
         DailyPlan.Task task = item.task;
+        View rule = new View(this);
+        rule.setBackgroundColor(Color.rgb(67, 81, 73));
+        LinearLayout.LayoutParams divider = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        divider.topMargin = dp(18);
+        content.addView(rule, divider);
         heading(task.title);
-        label(taskSummary(task));
-        button(content, getString(R.string.link_task_records), () -> RecordsActivity.linkTask(this, task.id));
+        label(getString(R.string.daily_task_meta, task.category, task.minutes));
+        label(task.description);
+        button(content, getString(R.string.daily_details), () ->
+                new AlertDialog.Builder(this).setTitle(task.title)
+                        .setMessage(taskSummary(task))
+                        .setNeutralButton(R.string.link_task_records,
+                                (dialog, which) -> RecordsActivity.linkTask(this, task.id))
+                        .setPositiveButton(android.R.string.ok, null).show());
         if (item.submittedAt != null) {
             renderReview(item);
             label(getString(R.string.submitted_evidence, item.evidence));
@@ -330,6 +393,13 @@ public final class PlanActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == DISCUSS_PLAN) {
+            if (result == RESULT_OK && data != null && data.hasExtra("plan_date")) {
+                selectedDate = LocalDate.parse(data.getStringExtra("plan_date"));
+            }
+            render();
+            return;
+        }
         if (request != PICK_PLAN || result != RESULT_OK || data == null || data.getData() == null) {
             return;
         }
@@ -450,12 +520,13 @@ public final class PlanActivity extends Activity {
         return layout;
     }
 
-    private void button(LinearLayout container, String title, Runnable action) {
+    private Button button(LinearLayout container, String title, Runnable action) {
         Button button = new Button(this);
         button.setText(title);
         button.setAllCaps(false);
         button.setOnClickListener(view -> action.run());
         container.addView(button);
+        return button;
     }
 
     private void heading(String title) {
