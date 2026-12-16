@@ -37,7 +37,13 @@ final class PlanStore {
             ContentValues header = new ContentValues();
             header.put("plan_date", plan.date);
             header.put("available_minutes", plan.availableMinutes);
-            db.insertOrThrow("daily_plans", null, header);
+            // Rescheduling every task leaves an empty day. Reuse its header atomically.
+            int reused = db.update("daily_plans", header,
+                    "plan_date = ? AND NOT EXISTS (SELECT 1 FROM plan_tasks WHERE scheduled_date = ?)",
+                    new String[] {plan.date, plan.date});
+            if (reused == 0) {
+                db.insertOrThrow("daily_plans", null, header);
+            }
             for (int index = 0; index < plan.tasks.size(); index++) {
                 DailyPlan.Task task = plan.tasks.get(index);
                 ContentValues values = new ContentValues();
