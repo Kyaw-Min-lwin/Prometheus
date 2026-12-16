@@ -31,6 +31,15 @@ public final class PlanningUiTest {
             + "\"description\":\"Lift\",\"estimatedMinutes\":45,\"expectedOutcome\":\"3 sets\","
             + "\"verificationMethod\":\"Report reps\",\"maxPoints\":9999,\"maxXp\":9999}";
 
+    @org.junit.Before public void isolateDatabase() {
+        org.robolectric.util.ReflectionHelpers.setStaticField(UnlockStore.class, "instance", null);
+    }
+
+    @org.junit.After public void closeDatabase() {
+        UnlockStore.get(org.robolectric.RuntimeEnvironment.getApplication()).close();
+        org.robolectric.util.ReflectionHelpers.setStaticField(UnlockStore.class, "instance", null);
+    }
+
     private String draft(String tasks) {
         return "{\"availableMinutes\":120,\"tasks\":[" + tasks + "]}";
     }
