@@ -2,7 +2,7 @@ name: Build Prometheus test APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, test-branch]
   workflow_dispatch:
 
 permissions:
@@ -34,7 +34,7 @@ jobs:
           source_apk=app/build/outputs/apk/debug/app-debug.apk
           if [[ -z "$PROMETHEUS_KEYSTORE" && -z "$PROMETHEUS_KEYSTORE_PASSWORD" ]]; then
             cp "$source_apk" prometheus.apk
-            echo "artifact=prometheus-v2-stage-1-preview" >> "$GITHUB_OUTPUT"
+            echo "artifact=prometheus-v2-test-preview" >> "$GITHUB_OUTPUT"
           else
             : "${PROMETHEUS_KEYSTORE:?Configure the signing keystore}"
             : "${PROMETHEUS_KEYSTORE_PASSWORD:?Configure the signing password}"
