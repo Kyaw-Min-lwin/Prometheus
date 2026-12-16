@@ -1,0 +1,14 @@
+<resources>
+    <string name="daily_today">Today</string>
+    <string name="daily_options">Plan options</string>
+    <string name="daily_other_day">Choose another day</string>
+    <string name="daily_plan_together">Plan with Prometheus</string>
+    <string name="daily_discuss">Discuss this day</string>
+    <string name="daily_empty">What do you want to get done? Tell Prometheus about your priorities and available time, then review the plan together.</string>
+    <string name="daily_details">Task details</string>
+    <string name="daily_task_meta">%1$s · %2$d min</string>
+    <plurals name="daily_overview">
+        <item quantity="one">%1$d task · %2$d min planned</item>
+        <item quantity="other">%1$d tasks · %2$d min planned</item>
+    </plurals>
+</resources>
