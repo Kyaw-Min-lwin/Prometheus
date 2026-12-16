@@ -41,6 +41,16 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        android.widget.ScrollView dashboard = findViewById(R.id.dashboard_scroll);
+        findViewById(R.id.nav_today).setOnClickListener(view -> dashboard.smoothScrollTo(0, 0));
+        findViewById(R.id.nav_chat).setOnClickListener(view ->
+                startActivity(new Intent(this, AssistantActivity.class)));
+        findViewById(R.id.nav_access).setOnClickListener(view ->
+                dashboard.smoothScrollTo(0, findViewById(R.id.allowance_remaining).getTop()
+                        + ((android.view.View) findViewById(R.id.allowance_remaining).getParent()).getTop()));
+        findViewById(R.id.nav_tools).setOnClickListener(view ->
+                dashboard.smoothScrollTo(0, findViewById(R.id.open_gym).getTop()
+                        + ((android.view.View) findViewById(R.id.open_gym).getParent()).getTop()));
         preferences = BlockingSettings.preferences(this);
         wallet = UnlockStore.get(this);
         access = new AccessStore(this, wallet);
@@ -58,7 +68,7 @@ public final class MainActivity extends Activity {
             showStatus();
         });
         findViewById(R.id.open_plan).setOnClickListener(view -> startActivity(new Intent(this, PlanActivity.class)));
-        findViewById(R.id.open_records).setOnClickListener(view -> startActivity(new Intent(this, RecordsActivity.class)));
+        findViewById(R.id.nav_records).setOnClickListener(view -> startActivity(new Intent(this, RecordsActivity.class)));
         findViewById(R.id.open_gym).setOnClickListener(view -> startActivity(new Intent(this, GymActivity.class)));
         findViewById(R.id.open_reminders).setOnClickListener(view -> startActivity(new Intent(this, ReminderActivity.class)));
     }
