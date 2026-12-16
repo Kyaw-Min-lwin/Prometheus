@@ -23,6 +23,9 @@ public final class AssistantActivity extends Activity {
     private EditText message;
     private TextView conversation;
     private Button send;
+    private Button draftPlan;
+    private String date;
+    private boolean planning;
     private Button clear;
     private SharedPreferences data;
 
@@ -33,10 +36,12 @@ public final class AssistantActivity extends Activity {
         boolean complete;
         String question;
         String chat;
+        DailyPlan proposal;
+        boolean invalid;
 
         void deliver() {
             if (complete && listener != null) {
-                listener.finishReply(question, chat);
+                listener.finishReply(this);
                 listener = null;
             }
         }
@@ -60,6 +65,11 @@ public final class AssistantActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        planning = getIntent().getBooleanExtra("plan_mode", false);
+        date = getIntent().getStringExtra("plan_date");
+        if (date == null) {
+            date = LocalDate.now().toString();
+        }
         data = getSharedPreferences("assistant", MODE_PRIVATE);
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
@@ -82,6 +92,7 @@ public final class AssistantActivity extends Activity {
     private void attach(PendingReply request) {
         pending = request;
         request.listener = this;
+        draftPlan.setEnabled(false);
         send.setEnabled(false);
         clear.setEnabled(false);
         send.setText("Waiting for reply…");
@@ -91,8 +102,9 @@ public final class AssistantActivity extends Activity {
     private void render() {
         column.removeAllViews();
         memories.clear();
-        label("Prometheus").setTextSize(28);
-        label("Choose what to share. Review each message before sending. Advice only.");
+        label(planning ? "Plan · " + date : "Prometheus").setTextSize(28);
+        label(planning ? "Tell me your commitments, available time and priorities. Discuss changes, then draft your plan."
+                : "Choose what to share. Review each message before sending.");
         button("Edit profile and memories").setOnClickListener(v -> {
             if (send.isEnabled()) {
                 edit();
@@ -101,6 +113,7 @@ public final class AssistantActivity extends Activity {
         String profile = data.getString("profile", "");
         if (!profile.isEmpty()) {
             choice("Profile · " + profile);
+            memories.get(0).setChecked(planning);
         }
         for (String line : data.getString("notes", "").split("\n")) {
             if (!line.trim().isEmpty()) {
@@ -113,7 +126,9 @@ public final class AssistantActivity extends Activity {
         message = input("Ask Prometheus", 3000);
         column.addView(message);
         send = button("Preview message");
-        send.setOnClickListener(v -> preview());
+        send.setOnClickListener(v -> preview(false));
+        draftPlan = button("Draft plan · " + date);
+        draftPlan.setOnClickListener(v -> preview(true));
         clear = button("Clear conversation");
         clear.setOnClickListener(v -> {
             data.edit().remove("chat").apply();
@@ -142,9 +157,14 @@ public final class AssistantActivity extends Activity {
                 }).show();
     }
 
-    private void preview() {
+    private void preview(boolean drafting) {
         String question = message.getText().toString().trim();
-        if (question.isEmpty()) {
+        String history = conversation.getText().toString();
+        if (drafting && !new PlanStore(UnlockStore.get(this)).tasksFor(date).isEmpty()) {
+            Toast.makeText(this, "This day already has tasks. Choose another date in Daily Plan.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (question.isEmpty() && (!drafting || history.trim().isEmpty())) {
             message.setError("Enter a message");
             return;
         }
@@ -167,7 +187,9 @@ public final class AssistantActivity extends Activity {
                 prompt.append(item.task.title).append(" · ").append(item.progress).append("%\n");
             }
         }
-        String history = conversation.getText().toString();
+        if (drafting || planning) {
+            prompt.append(drafting ? "Draft a plan for " : "Discuss priorities for ").append(date).append('\n');
+        }
         prompt.append("\nRecent conversation\n").append(history).append("\nCurrent message\n").append(question);
         new AlertDialog.Builder(this).setTitle(engine.label + " · " + model)
                 .setMessage(prompt.toString()).setNegativeButton("Cancel", null)
@@ -177,7 +199,16 @@ public final class AssistantActivity extends Activity {
                     attach(request);
                     new Thread(() -> {
                         try {
-                            String reply = AssistantClient.ask(engine, model, key.read(), prompt.toString());
+                            String reply = AssistantClient.ask(engine, model, key.read(), prompt.toString(), drafting);
+                            if (drafting) {
+                                try {
+                                    request.proposal = PlannerDraft.parse(reply, date);
+                                    reply = PlannerDraft.describe(request.proposal);
+                                } catch (org.json.JSONException malformed) {
+                                    request.invalid = true;
+                                    return;
+                                }
+                            }
                             String chat = history + "\nYou\n" + question + "\n\nPrometheus\n" + reply + "\n";
                             request.chat = chat;
                         } catch (Exception error) {
@@ -192,14 +223,21 @@ public final class AssistantActivity extends Activity {
                 }).show();
     }
 
-    private void finishReply(String question, String chat) {
-        pending = null;
+    private void finishReply(PendingReply request) {
+        String question = request.question;
+        String chat = request.chat;
+        pending = request.proposal == null ? null : request;
         if (isFinishing() || isDestroyed()) {
             return;
         }
+        draftPlan.setEnabled(true);
         send.setEnabled(true);
         clear.setEnabled(true);
         send.setText("Preview message");
+        if (request.invalid) {
+            Toast.makeText(this, "The draft did not fit the plan rules. Clarify your available minutes and try again.", Toast.LENGTH_LONG).show();
+            return;
+        }
         if (chat == null) {
             Toast.makeText(this, "Check connection, model and API key, then retry.", Toast.LENGTH_LONG).show();
             return;
@@ -210,6 +248,37 @@ public final class AssistantActivity extends Activity {
         if (message.getText().toString().trim().equals(question)) {
             message.setText("");
         }
+        if (request.proposal != null) {
+            confirmPlan(request.proposal);
+        }
+    }
+
+    private void confirmPlan(DailyPlan plan) {
+        new AlertDialog.Builder(this).setTitle("Review daily plan")
+                .setMessage(PlannerDraft.describe(plan))
+                .setOnCancelListener(dialog -> pending = null)
+                .setNegativeButton("Discuss changes", (dialog, which) -> pending = null)
+                .setPositiveButton("Save plan", (dialog, which) -> {
+                    pending = null;
+                    PlanStore plans = new PlanStore(UnlockStore.get(this));
+                    try {
+                        if (!plans.tasksFor(plan.date).isEmpty()) {
+                            Toast.makeText(this, "This day already has tasks.", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        plans.importPlan(plan);
+                    } catch (android.database.sqlite.SQLiteException failure) {
+                        Toast.makeText(this, "Could not save this plan. Check for an existing date or storage issue.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    android.content.Intent result = new android.content.Intent().putExtra("plan_date", plan.date);
+                    if (planning) {
+                        setResult(RESULT_OK, result);
+                    } else {
+                        startActivity(result.setClass(this, PlanActivity.class));
+                    }
+                    finish();
+                }).show();
     }
 
     private void choice(String text) {
