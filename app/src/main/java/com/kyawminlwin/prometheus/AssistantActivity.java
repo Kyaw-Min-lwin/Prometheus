@@ -26,6 +26,38 @@ public final class AssistantActivity extends Activity {
     private Button clear;
     private SharedPreferences data;
 
+    private PendingReply pending;
+
+    private static final class PendingReply {
+        AssistantActivity listener;
+        boolean complete;
+        String question;
+        String chat;
+
+        void deliver() {
+            if (complete && listener != null) {
+                listener.finishReply(question, chat);
+                listener = null;
+            }
+        }
+    }
+
+    @Override public Object onRetainNonConfigurationInstance() {
+        return pending;
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        out.putString("draft", message.getText().toString());
+        super.onSaveInstanceState(out);
+    }
+
+    @Override protected void onDestroy() {
+        if (pending != null && pending.listener == this) {
+            pending.listener = null;
+        }
+        super.onDestroy();
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         data = getSharedPreferences("assistant", MODE_PRIVATE);
@@ -38,6 +70,22 @@ public final class AssistantActivity extends Activity {
         scroll.addView(column);
         setContentView(scroll);
         render();
+        if (state != null) {
+            message.setText(state.getString("draft", ""));
+        }
+        PendingReply retained = (PendingReply) getLastNonConfigurationInstance();
+        if (retained != null) {
+            attach(retained);
+        }
+    }
+
+    private void attach(PendingReply request) {
+        pending = request;
+        request.listener = this;
+        send.setEnabled(false);
+        clear.setEnabled(false);
+        send.setText("Waiting for reply…");
+        request.deliver();
     }
 
     private void render() {
@@ -124,22 +172,28 @@ public final class AssistantActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(engine.label + " · " + model)
                 .setMessage(prompt.toString()).setNegativeButton("Cancel", null)
                 .setPositiveButton("Send", (d, i) -> {
-                    send.setEnabled(false);
-                    clear.setEnabled(false);
-                    send.setText("Waiting for reply…");
+                    PendingReply request = new PendingReply();
+                    request.question = question;
+                    attach(request);
                     new Thread(() -> {
                         try {
                             String reply = AssistantClient.ask(engine, model, key.read(), prompt.toString());
                             String chat = history + "\nYou\n" + question + "\n\nPrometheus\n" + reply + "\n";
-                            runOnUiThread(() -> finishReply(question, chat));
+                            request.chat = chat;
                         } catch (Exception error) {
-                            runOnUiThread(() -> finishReply(question, null));
+                            request.chat = null;
+                        } finally {
+                            runOnUiThread(() -> {
+                                request.complete = true;
+                                request.deliver();
+                            });
                         }
                     }).start();
                 }).show();
     }
 
     private void finishReply(String question, String chat) {
+        pending = null;
         if (isFinishing() || isDestroyed()) {
             return;
         }
