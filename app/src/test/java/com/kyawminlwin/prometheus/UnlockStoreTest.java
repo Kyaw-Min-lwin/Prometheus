@@ -168,6 +168,49 @@ public final class UnlockStoreTest {
         assertEquals(25, wallet.read().points);
     }
 
+    @Test
+    public void delayedSwitchAndDashboardPauseUntilFreshForegroundEvent() {
+        org.robolectric.android.controller.ServiceController<BlockingService> controller =
+                org.robolectric.Robolectric.buildService(BlockingService.class).create();
+        BlockingService service = controller.get();
+        AccessStore live = new AccessStore(service, UnlockStore.get(service));
+        live.configure(Collections.emptySet());
+        service.onServiceConnected();
+        try {
+            assertEquals(AccessStore.Result.STARTED, BlockingService.request(CHROME, 30_000, false));
+            sendWindow(service, CHROME, 0);
+            idleOneSecond();
+            long left = live.state(LocalDate.now()).remaining;
+            assertTrue(left < 30_000);
+            sendWindow(service, "com.whatsapp", 500);
+            idleOneSecond();
+            assertEquals(left, live.state(LocalDate.now()).remaining);
+            sendWindow(service, CHROME, 0);
+            idleOneSecond();
+            BlockingService.configurationChanged();
+            long paused = live.state(LocalDate.now()).remaining;
+            assertTrue(paused < left);
+            idleOneSecond();
+            assertEquals(paused, live.state(LocalDate.now()).remaining);
+        } finally {
+            BlockingService.endSession();
+            controller.destroy();
+        }
+    }
+
+    private void idleOneSecond() {
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(1, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private void sendWindow(BlockingService service, String pkg, long delay) {
+        android.view.accessibility.AccessibilityEvent event = android.view.accessibility.AccessibilityEvent
+                .obtain(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+        event.setEventTime(android.os.SystemClock.uptimeMillis() - delay);
+        event.setPackageName(pkg);
+        service.onAccessibilityEvent(event);
+    }
+
     private void setup() {
         access.configure(Collections.emptySet());
         access.addRestrictions(Collections.singleton(TIKTOK));
