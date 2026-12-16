@@ -95,6 +95,29 @@ public final class ReviewStoreTest {
         assertEquals(0, wallet.read().points);
     }
 
+    @Test
+    public void unusuallyShortSessionNeedsDistinctSupportBeforeSending() throws Exception {
+        PlanStore.ScheduledTask claim = submit("coding", 100);
+        ClaimDecision challenge = ClaimDecision.localCheck(claim);
+        assertEquals(ClaimDecision.NEEDS, challenge.status);
+        assertTrue(reviews.finish(reviews.begin(claim, null), claim, challenge));
+        assertEquals(0, wallet.read().points);
+        assertTrue(reviews.revise(claim, 100, EVIDENCE + " I wrote the program yesterday.",
+                "Output for the sample was 1, 3, 4."));
+        PlanStore.ScheduledTask revised = plans.tasksFor(DATE).get(0);
+        org.junit.Assert.assertNull(ClaimDecision.localCheck(revised));
+        assertTrue(GeminiVerifier.evidence(revised).getJSONObject("observedSession")
+                .getBoolean("shortForClaimedProgress"));
+        assertEquals(0, wallet.read().points);
+    }
+
+    @Test
+    public void copiedPassageNeedsAnOriginalExplanation() throws Exception {
+        PlanStore.ScheduledTask claim = submit("reading", 100);
+        assertTrue(reviews.revise(claim, 100, EVIDENCE, "Quoted text. " + EVIDENCE));
+        assertEquals(ClaimDecision.NEEDS, ClaimDecision.localCheck(plans.tasksFor(DATE).get(0)).status);
+    }
+
     private PlanStore.ScheduledTask submit(String category, int progress) throws Exception {
         String plan = "{\"version\":1,\"date\":\"" + DATE + "\",\"tasks\":[{"
                 + "\"id\":\"example\",\"title\":\"Check a result\",\"description\":\"Work through the example.\","
