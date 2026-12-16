@@ -79,8 +79,20 @@
                 android:layout_height="wrap_content"
                 android:accessibilityLiveRegion="polite" />
 
+            <TextView
+                android:id="@+id/tools_heading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="24dp"
+                android:paddingBottom="8dp"
+                android:text="@string/dashboard_tools"
+                android:textColor="#FFB77C"
+                android:fontFamily="sans-serif-condensed"
+                android:textSize="22sp" />
+
             <Button
                 android:id="@+id/open_gym"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/open_gym"
@@ -88,6 +100,7 @@
 
             <Button
                 android:id="@+id/open_reminders"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/reminders"
@@ -115,8 +128,9 @@
                 android:text="@string/access_select_restrictions"
                 android:textAllCaps="false" />
 
-            <TextView
+            <Button
                 android:id="@+id/blocking_targets"
+                android:textAllCaps="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp" />
