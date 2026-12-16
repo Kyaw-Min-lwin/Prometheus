@@ -59,6 +59,8 @@ public final class BlockingService extends AccessibilityService {
     static void configurationChanged() {
         if (instance != null) {
             instance.advance(instance.screenAvailable(), false);
+            // The dashboard is visible even if Android dropped its window event.
+            instance.forget();
             instance.state = instance.store.state(LocalDate.now());
             instance.refreshFilters();
         }
@@ -122,8 +124,16 @@ public final class BlockingService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (store == null || !state.configured || event.getPackageName() == null
-                || SystemClock.uptimeMillis() - event.getEventTime() > 400) {
+        if (store == null || !state.configured) {
+            return;
+        }
+        CharSequence source = event.getPackageName();
+        if (source == null || SystemClock.uptimeMillis() - event.getEventTime() > 400) {
+            // A delayed switch can invalidate the running timer, but cannot
+            // establish a new foreground app or justify sending it Home.
+            if (foreground != null && (source == null || !foreground.contentEquals(source))) {
+                forget();
+            }
             return;
         }
         if (!screenAvailable()) {
@@ -131,7 +141,7 @@ public final class BlockingService extends AccessibilityService {
             forget();
             return;
         }
-        String pkg = event.getPackageName().toString();
+        String pkg = source.toString();
         if (pkg.equals(keyboard)) {
             return;
         }
