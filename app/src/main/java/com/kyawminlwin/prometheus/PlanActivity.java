@@ -1,6 +1,11 @@
 package com.kyawminlwin.prometheus;
 
 import android.app.Activity;
+import android.app.AppOpsManager;
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
+import android.os.Build;
+import android.provider.Settings;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Intent;
@@ -255,10 +260,106 @@ public final class PlanActivity extends Activity {
             render();
             return;
         }
+        if (Build.VERSION.SDK_INT < 28 || claim.submittedAt <= claim.startedAt
+                || claim.submittedAt - claim.startedAt > 86_400_000L) {
+            previewRequest(claim, null);
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("Include screen time for this claim?")
+                .setMessage("Usage access lets Prometheus read device activity. For this review it checks "
+                        + "only the task interval and adds observed screen-on seconds to the preview. "
+                        + "No app names or content are included. Sending saves the preview with this claim.")
+                .setPositiveButton("Include", (dialog, which) -> readScreenTime(claim))
+                .setNeutralButton("Skip", (dialog, which) -> previewRequest(claim, null))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    @android.annotation.TargetApi(28)
+    private void readScreenTime(PlanStore.ScheduledTask claim) {
+        AppOpsManager ops = getSystemService(AppOpsManager.class);
+        if (ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
+                android.os.Process.myUid(), getPackageName()) != AppOpsManager.MODE_ALLOWED) {
+            new AlertDialog.Builder(this).setMessage("Grant usage access to Prometheus, then retry this review.")
+                    .setPositiveButton("Settings", (dialog, which) -> {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
+                        } catch (android.content.ActivityNotFoundException unavailable) {
+                            notice("Usage access settings are unavailable. Choose Skip to continue.");
+                        }
+                    }).setNegativeButton(android.R.string.cancel, null).show();
+            return;
+        }
+        new Thread(() -> {
+            Long seconds = observedSeconds(claim);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (seconds == null) {
+                    new AlertDialog.Builder(this).setMessage("No usable screen transitions were recorded.")
+                            .setPositiveButton("Continue without screen time",
+                                    (dialog, which) -> previewRequest(claim, null))
+                            .setNegativeButton(android.R.string.cancel, null).show();
+                } else {
+                    previewRequest(claim, seconds);
+                }
+            });
+        }).start();
+    }
+
+    @android.annotation.TargetApi(28)
+    private Long observedSeconds(PlanStore.ScheduledTask claim) {
+        UsageEvents events;
+        try {
+            events = getSystemService(UsageStatsManager.class).queryEvents(claim.startedAt, claim.submittedAt);
+        } catch (SecurityException denied) {
+            return null;
+        }
+        UsageEvents.Event event = new UsageEvents.Event();
+        long total = 0;
+        long since = -1;
+        boolean observed = false;
+        while (events != null && events.hasNextEvent() && events.getNextEvent(event)) {
+            long at = event.getTimeStamp();
+            if (at < claim.startedAt || at >= claim.submittedAt) {
+                continue;
+            }
+            if (event.getEventType() == UsageEvents.Event.SCREEN_INTERACTIVE && since < 0) {
+                since = at;
+                observed = true;
+            } else if (event.getEventType() == UsageEvents.Event.SCREEN_NON_INTERACTIVE) {
+                // The first screen-off event implies the screen was on at session start.
+                if (!observed || since >= 0) {
+                    total += at - (observed ? since : claim.startedAt);
+                }
+                observed = true;
+                since = -1;
+            }
+        }
+        if (since >= 0) {
+            total += claim.submittedAt - since;
+        }
+        return observed ? total / 1000 : null;
+    }
+
+    private void previewRequest(PlanStore.ScheduledTask claim, Long seconds) {
         try {
             ReviewEngine engine = ReviewEngine.selected(this);
             VerificationProvider provider = engine.verifier(this, new ProviderKey(this, engine).read());
-            String request = provider.requestBody(claim);
+            String body = provider.requestBody(claim);
+            if (seconds != null) {
+                JSONObject envelope = new JSONObject(body);
+                JSONObject evidence = GeminiVerifier.evidence(claim);
+                evidence.getJSONObject("observedSession").put("estimatedScreenOnSeconds", seconds);
+                if (envelope.has("input")) {
+                    envelope.put("input", evidence.toString());
+                } else {
+                    envelope.getJSONArray("contents").getJSONObject(0).getJSONArray("parts")
+                            .getJSONObject(0).put("text", evidence.toString());
+                }
+                body = envelope.toString();
+            }
+            String request = body;
             String preview = getString(R.string.review_send_notice, engine.label, engine.model(this)) + "\n\n"
                     + new JSONObject(request).toString(2);
             new AlertDialog.Builder(this).setTitle(R.string.review_claim).setMessage(preview)
