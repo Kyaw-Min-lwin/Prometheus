@@ -24,7 +24,7 @@ final class AssistantClient {
         return new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", text)));
     }
 
-    static String ask(ReviewEngine engine, String model, String key, String prompt)
+    static String ask(ReviewEngine engine, String model, String key, String prompt, boolean planning)
             throws IOException, JSONException {
         if (!ReviewEngine.validModel(model)) {
             throw new IOException();
@@ -33,12 +33,17 @@ final class AssistantClient {
         URL endpoint = new URL(gemini
                 ? "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
                 : "https://api.openai.com/v1/responses");
+        String rules = planning ? RULES + " " + PlannerDraft.INSTRUCTIONS : RULES;
         JSONObject body = gemini
-                ? new JSONObject().put("systemInstruction", parts(RULES))
+                ? new JSONObject().put("systemInstruction", parts(rules))
                         .put("contents", new JSONArray().put(parts(prompt)))
                         .put("generationConfig", new JSONObject().put("maxOutputTokens", 2048))
                 : new JSONObject().put("model", model).put("store", false)
-                        .put("instructions", RULES).put("input", prompt).put("max_output_tokens", 2048);
+                        .put("instructions", rules).put("input", prompt).put("max_output_tokens", 2048);
+        if (planning && gemini) {
+            body.getJSONObject("generationConfig").put("responseMimeType", "application/json")
+                    .put("maxOutputTokens", 4096);
+        }
         HttpsURLConnection connection = (HttpsURLConnection) endpoint.openConnection();
         try {
             connection.setInstanceFollowRedirects(false);
