@@ -24,6 +24,7 @@
         </intent>
     </queries>
     <application
+        android:name=".PrometheusApp"
         android:allowBackup="false"
         android:label="@string/app_name"
         android:theme="@style/Viaduct">
