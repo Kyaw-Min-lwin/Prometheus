@@ -1,0 +1,17 @@
+<resources>
+    <style name="Viaduct" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#142522</item>
+        <item name="android:colorBackground">#142522</item>
+        <item name="android:colorAccent">#FFB77C</item>
+        <item name="android:statusBarColor">#101E1C</item>
+        <item name="android:navigationBarColor">#101E1C</item>
+        <item name="android:textColorPrimary">#F3E6CB</item>
+        <item name="android:textColorSecondary">#B5C6BE</item>
+        <item name="android:colorButtonNormal">#29433D</item>
+    </style>
+    <string name="dashboard_today">Today</string>
+    <string name="dashboard_chat">Chat</string>
+    <string name="dashboard_access">Access</string>
+    <string name="dashboard_tools">Tools</string>
+    <string name="dashboard_records">Records</string>
+</resources>
