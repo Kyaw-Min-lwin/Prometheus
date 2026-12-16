@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 
@@ -20,8 +21,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 
 public final class MainActivity extends Activity {
+    private static final Pattern GYM = Pattern.compile("\\bgym\\b", Pattern.CASE_INSENSITIVE);
     private SharedPreferences preferences;
     private UnlockStore wallet;
     private AccessStore access;
@@ -47,10 +50,10 @@ public final class MainActivity extends Activity {
                 startActivity(new Intent(this, AssistantActivity.class)));
         findViewById(R.id.nav_access).setOnClickListener(view ->
                 dashboard.smoothScrollTo(0, findViewById(R.id.allowance_remaining).getTop()
-                        + ((android.view.View) findViewById(R.id.allowance_remaining).getParent()).getTop()));
+                        + ((View) findViewById(R.id.allowance_remaining).getParent()).getTop()));
         findViewById(R.id.nav_tools).setOnClickListener(view ->
-                dashboard.smoothScrollTo(0, findViewById(R.id.open_gym).getTop()
-                        + ((android.view.View) findViewById(R.id.open_gym).getParent()).getTop()));
+                dashboard.smoothScrollTo(0, findViewById(R.id.tools_heading).getTop()
+                        + ((View) findViewById(R.id.tools_heading).getParent()).getTop()));
         preferences = BlockingSettings.preferences(this);
         wallet = UnlockStore.get(this);
         access = new AccessStore(this, wallet);
@@ -99,10 +102,21 @@ public final class MainActivity extends Activity {
         displayedDay = LocalDate.now();
         set(R.id.service_status, getString(!state.configured ? R.string.access_setup_status
                 : connected ? R.string.access_running : R.string.service_disconnected));
-        findViewById(R.id.setup_access).setVisibility(state.configured ? android.view.View.GONE : android.view.View.VISIBLE);
+        findViewById(R.id.setup_access).setVisibility(state.configured ? View.GONE : View.VISIBLE);
         findViewById(R.id.choose_app).setEnabled(state.configured);
         Set<String> restricted = access.restrictions(BlockingSettings.protectedPackages(this));
-        set(R.id.blocking_targets, getString(R.string.access_restricted, names(restricted)));
+        Button targets = findViewById(R.id.blocking_targets);
+        targets.setText(getString(R.string.dashboard_restricted_count, restricted.size()));
+        targets.setEnabled(!restricted.isEmpty());
+        targets.setOnClickListener(view -> new AlertDialog.Builder(this)
+                .setTitle(R.string.dashboard_restricted_title)
+                .setMessage(names(restricted))
+                .setPositiveButton(android.R.string.ok, null)
+                .show());
+        boolean gymToday = new PlanStore(wallet).tasksFor(displayedDay.toString()).stream()
+                .anyMatch(item -> GYM.matcher(item.task.category).find() || GYM.matcher(item.task.title).find());
+        findViewById(R.id.open_gym).setVisibility(gymToday ? View.VISIBLE : View.GONE);
+        findViewById(R.id.open_reminders).setVisibility(gymToday ? View.VISIBLE : View.GONE);
         set(R.id.allowance_remaining, getString(R.string.access_daily, time(state.clockBehind ? 0 : state.buffer)));
         String session = state.pkg == null ? getString(R.string.access_no_session)
                 : getString(state.paidSession ? R.string.access_paid_session : R.string.access_buffer_session,
