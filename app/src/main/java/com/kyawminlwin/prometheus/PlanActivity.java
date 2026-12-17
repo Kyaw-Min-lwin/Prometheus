@@ -150,6 +150,15 @@ public final class PlanActivity extends Activity {
         heading(task.title);
         label(getString(R.string.daily_task_meta, task.category, task.minutes));
         label(task.description);
+        int[] skills = SkillStore.links(this, task.id);
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (int skill : skills) names.add(Atlas.NAMES[skill]);
+        String selection = names.isEmpty() ? "Choose skills" : String.join(" · ", names);
+        if (reviews.highest(task.id) > 0) {
+            if (!names.isEmpty()) label("Skill credit · " + selection);
+        } else {
+            button(content, selection, () -> chooseSkills(task.id, skills));
+        }
         button(content, getString(R.string.daily_details), () ->
                 new AlertDialog.Builder(this).setTitle(task.title)
                         .setMessage(taskSummary(task))
@@ -183,6 +192,22 @@ public final class PlanActivity extends Activity {
                 render();
             }));
         }
+    }
+
+    private void chooseSkills(String taskId, int[] current) {
+        boolean[] checked = new boolean[Atlas.NAMES.length];
+        for (int index : current) checked[index] = true;
+        new AlertDialog.Builder(this).setTitle("Split skill XP across selected skills")
+                .setMultiChoiceItems(Atlas.NAMES, checked, (dialog, index, selected) -> checked[index] = selected)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    int[] selected = java.util.stream.IntStream.range(0, checked.length)
+                            .filter(index -> checked[index]).toArray();
+                    if (!SkillStore.link(this, taskId, selected)) {
+                        notice("Skill credit is locked after the first verified award.");
+                    }
+                    render();
+                }).show();
     }
 
     private void renderReview(PlanStore.ScheduledTask claim) {
