@@ -48,12 +48,11 @@ public final class MainActivity extends Activity {
         findViewById(R.id.nav_today).setOnClickListener(view -> dashboard.smoothScrollTo(0, 0));
         findViewById(R.id.nav_chat).setOnClickListener(view ->
                 startActivity(new Intent(this, AssistantActivity.class)));
-        findViewById(R.id.nav_access).setOnClickListener(view ->
+        findViewById(R.id.nav_skills).setOnClickListener(view ->
+                startActivity(new Intent(this, SkillsActivity.class)));
+        findViewById(R.id.nav_tools).setOnClickListener(view ->
                 dashboard.smoothScrollTo(0, findViewById(R.id.allowance_remaining).getTop()
                         + ((View) findViewById(R.id.allowance_remaining).getParent()).getTop()));
-        findViewById(R.id.nav_tools).setOnClickListener(view ->
-                dashboard.smoothScrollTo(0, findViewById(R.id.tools_heading).getTop()
-                        + ((View) findViewById(R.id.tools_heading).getParent()).getTop()));
         preferences = BlockingSettings.preferences(this);
         wallet = UnlockStore.get(this);
         access = new AccessStore(this, wallet);
@@ -128,6 +127,7 @@ public final class MainActivity extends Activity {
         Button request = findViewById(R.id.buy_allowance);
         request.setText(state.buffer == 0 ? R.string.access_request_paid : R.string.access_request_buffer);
         UnlockStore.Snapshot balances = wallet.read();
+        CharacterSheet.show(this, balances.xp);
         set(R.id.wallet_balances, getString(R.string.wallet_balances, balances.points, balances.xp));
         List<String> changes = new ArrayList<>();
         for (int delta : wallet.recentPointChanges()) {
