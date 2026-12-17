@@ -5,6 +5,10 @@ import android.database.Cursor;
 import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteDatabase;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
@@ -18,15 +22,17 @@ final class SkillStore {
                 + "at_ms INTEGER, PRIMARY KEY(skill, evidence))");
         db.execSQL("CREATE TABLE skill_links(task_id TEXT, skill INTEGER, PRIMARY KEY(task_id, skill))");
         db.execSQL("CREATE TABLE credited_links(task_id TEXT PRIMARY KEY, skill_id INTEGER, project_id INTEGER)");
+        db.execSQL("CREATE TABLE skill_evidence(digest TEXT PRIMARY KEY, owner TEXT NOT NULL)");
         for (int i = 0; i < Atlas.NAMES.length; i++) {
             db.execSQL("INSERT INTO skill_progress(skill, grade) VALUES (?, ?)", new Object[]{i, Atlas.START[i]});
         }
         // Freeze pre-upgrade history at the last known association, without replaying wallet rewards.
         db.execSQL("INSERT INTO credited_links SELECT DISTINCT r.task_id,l.skill_id,l.project_id "
-                + "FROM claim_reviews r LEFT JOIN record_links l ON l.task_id=r.task_id WHERE r.percent>0");
-        try (Cursor tasks = db.rawQuery("SELECT task_id FROM credited_links", null)) {
+                + "FROM claim_reviews r JOIN plan_tasks t ON t.id=r.task_id LEFT JOIN record_links l ON l.task_id=r.task_id WHERE r.percent>0");
+        try (Cursor tasks = db.rawQuery("SELECT task_id FROM credited_links ORDER BY rowid", null)) {
             while (tasks.moveToNext()) {
                 freezeSkills(db, tasks.getString(0));
+                ownsEvidence(db, tasks.getString(0));
             }
         }
     }
@@ -173,6 +179,28 @@ final class SkillStore {
         }
     }
 
+    private static boolean ownsEvidence(SQLiteDatabase db, String task) {
+        String raw = DatabaseUtils.stringForQuery(db, "SELECT evidence FROM plan_tasks WHERE id=?",
+                new String[]{task});
+        if (raw == null) {
+            return true;
+        }
+        String normalized = raw.toLowerCase(Locale.ROOT).replaceAll("(?U)\\s+", " ").trim();
+        if (normalized.length() < 100) {
+            return true;
+        }
+        String digest;
+        try {
+            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(normalized.getBytes(StandardCharsets.UTF_8));
+            digest = Base64.getEncoder().encodeToString(bytes);
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new AssertionError(impossible);
+        }
+        db.execSQL("INSERT OR IGNORE INTO skill_evidence VALUES(?,?)", new Object[]{digest, task});
+        return task.equals(DatabaseUtils.stringForQuery(db,
+                "SELECT owner FROM skill_evidence WHERE digest=?", new String[]{digest}));
+    }
+
     static void review(SQLiteDatabase db, DailyPlan.Task task, int previous, int percent, long attempt) {
         if (percent <= previous) {
             return;
@@ -182,10 +210,20 @@ final class SkillStore {
                     + "LEFT JOIN record_links ON task_id=?", new Object[]{task.id, task.id});
             freezeSkills(db, task.id);
         }
+        if (!ownsEvidence(db, task.id)) {
+            return;
+        }
         int[] skills = links(db, task.id);
         String work = (task.category + " " + task.title).toLowerCase(Locale.ROOT);
         boolean study = work.matches("(?s).*\\b(study|read|watch|lecture|reading|lectures)\\b.*");
-        int budget = study ? 5 : work.matches("(?s).*\\b(project|implement|build)\\b.*") ? 20 : 10;
+        int budget = 10;
+        if (study) {
+            budget = 5;
+        } else if (work.matches("(?s).*\\b(assessed milestone|assessment|milestone)\\b.*")) {
+            budget = 25;
+        } else if (work.matches("(?s).*\\b(project|implement|build)\\b.*")) {
+            budget = 20;
+        }
         // Divide cumulative credit so partial reviews and one complete review converge.
         for (int pos = 0; pos < skills.length; pos++) {
             int earned = share(budget * percent / 100, pos, skills.length)
