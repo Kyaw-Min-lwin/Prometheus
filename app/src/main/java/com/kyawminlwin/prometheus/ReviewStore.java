@@ -83,6 +83,7 @@ final class ReviewStore {
             result.put("question", decision.question);
             result.put("percent", percent);
             db.update("claim_reviews", result, "id = ?", new String[] {Long.toString(attempt)});
+            SkillStore.review(db, claim.task, previous, increase, attempt);
             if (points > 0 || xp > 0) {
                 db.execSQL("UPDATE wallet SET points = points + ?, xp = xp + ? WHERE id = 1",
                         new Object[] {points, xp});
