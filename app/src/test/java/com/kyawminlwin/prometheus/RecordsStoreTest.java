@@ -91,7 +91,10 @@ public final class RecordsStoreTest {
         assertTrue(projectsFile.contains("### Next step\n\n> Compare runs"));
         assertFalse(projectsFile.contains("Quantum circuits"));
         records.link("example", skill, 0);
-        assertTrue(records.verifiedTasks(false, project).isEmpty());
+        assertEquals(0, records.links("example").project);
+        // Removing the current link must preserve the original project's verified history.
+        assertEquals(1, records.verifiedTasks(false, project).size());
+        assertTrue(RecordsMarkdown.export(records, false).contains("100% verified · Measure a circuit"));
         assertEquals(1, records.verifiedTasks(true, skill).size());
     }
 
