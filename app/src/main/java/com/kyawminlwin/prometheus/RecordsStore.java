@@ -128,7 +128,7 @@ final class RecordsStore {
         String column = skill ? "skill_id" : "project_id";
         List<VerifiedTask> result = new ArrayList<>();
         try (Cursor rows = database.getReadableDatabase().rawQuery(
-                "SELECT t.title, t.scheduled_date, MAX(r.percent) FROM record_links l "
+                "SELECT t.title, t.scheduled_date, MAX(r.percent) FROM credited_links l "
                         + "JOIN plan_tasks t ON t.id = l.task_id JOIN claim_reviews r ON r.task_id = t.id "
                         + "WHERE l." + column + " = ? AND r.percent > 0 "
                         + "GROUP BY t.id ORDER BY t.scheduled_date DESC, t.title",
