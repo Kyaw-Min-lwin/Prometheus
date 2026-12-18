@@ -199,7 +199,7 @@ public final class AssistantActivity extends Activity {
         for (String line : data.getString("notes", "").split("\n")) {
             if (!line.trim().isEmpty()) choice(line.trim());
         }
-        choice("Today’s task titles and reported progress");
+        choice("Selected day’s task titles and reported progress");
         updateSources();
 
         thread = new ScrollView(this);
@@ -458,8 +458,9 @@ public final class AssistantActivity extends Activity {
             }
         }
         if (memories.get(memories.size() - 1).isChecked()) {
+            prompt.append(date).append('\n');
             PlanStore plans = new PlanStore(UnlockStore.get(this));
-            for (PlanStore.ScheduledTask item : plans.tasksFor(LocalDate.now().toString())) {
+            for (PlanStore.ScheduledTask item : plans.tasksFor(date)) {
                 prompt.append(item.task.title).append(" · ").append(item.progress).append("%\n");
             }
         }

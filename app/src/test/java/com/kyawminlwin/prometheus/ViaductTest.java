@@ -101,6 +101,18 @@ public final class ViaductTest {
         });
     }
 
+    @Test public void moreShowsLogsAndKeepsAgendaOnToday() {
+        launch(MoreActivity.class, new Intent(context, MoreActivity.class), activity -> {
+            checkTabs(activity.findViewById(android.R.id.content));
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.more_panel).getVisibility());
+            assertEquals(View.GONE, activity.findViewById(R.id.agenda).getVisibility());
+            activity.findViewById(R.id.piano_log).performClick();
+            Intent log = Shadows.shadowOf(activity).getNextStartedActivity();
+            assertEquals(42, log.getIntExtra("skill", -1));
+            assertTrue(log.getBooleanExtra("log", false));
+        });
+    }
+
     @Test public void projectsHasItsOwnDestination() {
         launch(ProjectsScreen.class, new Intent(context, ProjectsScreen.class), activity -> {
             View root = activity.findViewById(android.R.id.content);

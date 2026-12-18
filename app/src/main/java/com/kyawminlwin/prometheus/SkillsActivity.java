@@ -328,7 +328,7 @@ public final class SkillsActivity extends Activity {
         parent.addView(bar, ViewGroup.LayoutParams.MATCH_PARENT, dp(14));
         bar.setMax(100);
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(COPPER));
-        bar.setProgress(xp, animate);
+        bar.setProgress(xp, animate && ViaductNav.motion(this));
     }
 
     private LinearLayout card(LinearLayout parent) {

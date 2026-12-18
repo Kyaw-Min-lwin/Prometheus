@@ -182,9 +182,11 @@ public final class ProjectsScreen extends Activity {
         grow(action(links, "Workspace ↗", () -> workspace(p, verified)));
         action(links, "Skills", () -> startActivity(new Intent(this, SkillsActivity.class).putExtra("skill", SKILL[k]))).setTextColor(MUTED);
         action(links, "Chat", () -> discuss(p)).setTextColor(MUTED);
-        body.setAlpha(.4f);
-        body.setTranslationY(dp(8));
-        body.animate().alpha(1f).translationY(0).setDuration(300).start();
+        if (ViaductNav.motion(this)) {
+            body.setAlpha(.4f);
+            body.setTranslationY(dp(8));
+            body.animate().alpha(1f).translationY(0).setDuration(300).start();
+        }
     }
 
     private void discuss(Project p) {
@@ -533,9 +535,9 @@ public final class ProjectsScreen extends Activity {
                 c.drawLine(25,-10,25,0,p);
                 c.drawLine(0,25,0,38,p);
                 c.drawLine(-15,38,15,38,p);
-                for (int y = -20; y <= -6; y += 7) {
-                    c.drawLine(-16,y,-5,y,p);
-                    c.drawLine(16,y,5,y,p);
+                for (int grille = -20; grille <= -6; grille += 7) {
+                    c.drawLine(-16,grille,-5,grille,p);
+                    c.drawLine(16,grille,5,grille,p);
                 }
                 if (!mini) {
                     p.setAlpha(160);
