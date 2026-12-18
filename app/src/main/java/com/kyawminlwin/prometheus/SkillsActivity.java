@@ -9,6 +9,10 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
+import android.text.Editable;
+import android.text.TextWatcher;
+import java.util.Locale;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -29,6 +33,10 @@ public final class SkillsActivity extends Activity {
     private static final int MUTED = 0xffb5c6be;
     private static final int DARK = 0xff101e1c;
     private int area;
+    private int inspected = -1;
+    private String query = "";
+    private boolean browsing;
+    private LinearLayout results;
     private int skill;
     private ScrollView scroll;
     private LinearLayout page;
@@ -40,17 +48,29 @@ public final class SkillsActivity extends Activity {
             skill = -1;
         }
         area = state == null ? 0 : state.getInt("area");
+        if (state != null) {
+            inspected = state.getInt("inspected", -1);
+            query = state.getString("query", "");
+            browsing = state.getBoolean("browsing");
+        }
         scroll = new ScrollView(this);
+        scroll.setBackgroundColor(0xff142522);
         scroll.setFitsSystemWindows(true);
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(18), dp(16), dp(18), dp(36));
         scroll.addView(page);
-        setContentView(scroll);
+        setContentView(skill < 0 ? ViaductNav.wrap(this, scroll, 2) : scroll);
+        if (state == null && skill >= 42 && getIntent().getBooleanExtra("log", false)) {
+            HabitLog.open(this, skill, this::refresh);
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putInt("area", area);
+        state.putInt("inspected", inspected);
+        state.putBoolean("browsing", browsing);
+        state.putString("query", query);
         state.putInt("offset", scroll.getScrollY());
         super.onSaveInstanceState(state);
     }
@@ -78,7 +98,62 @@ public final class SkillsActivity extends Activity {
     }
 
     private void catalogue() {
-        text(page, "Skill atlas", 36, PAPER).setTypeface(Typeface.SERIF);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        page.addView(top);
+        TextView title = text(top, browsing ? "All skills" : "Skills", 34, PAPER);
+        title.setTypeface(Typeface.SERIF);
+        title.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        action(top, browsing ? "Skill map" : "All skills  ›", () -> {
+            browsing = !browsing;
+            scroll.scrollTo(0, 0);
+            refresh();
+        });
+        if (!browsing) {
+            HorizontalScrollView shortcuts = new HorizontalScrollView(this);
+            LinearLayout pinned = new LinearLayout(this);
+            shortcuts.addView(pinned);
+            page.addView(shortcuts);
+            for (int id : new int[]{27, 0, 42, 43, 44, 45}) {
+                action(pinned, Atlas.NAMES[id] + " · " + Atlas.RANKS[effectiveRank(id)], () -> open(id));
+            }
+            text(page, "RESEARCH  /  CONNECTED SKILLS", 13, COPPER).setTypeface(Typeface.MONOSPACE);
+            page.addView(SkillRoute.research(this, id -> {
+                if (id >= 0) open(id);
+                else startActivity(new Intent(this, ProjectsScreen.class));
+            }));
+            text(page, "Tap a skill to explore its ranks. Follow the research path into Projects.", 15, MUTED);
+            text(page, "Review queue", 22, PAPER).setTypeface(Typeface.SERIF);
+            int ready = 0;
+            long now = System.currentTimeMillis();
+            for (int i = 0; i < Atlas.NAMES.length; i++) {
+                int id = i;
+                long due = SkillStore.due(this, id);
+                long last = SkillStore.last(this, id);
+                if (due > 0 ? now >= due : last > 0 && now - last >= TimeUnit.DAYS.toMillis(21)) {
+                    action(page, Atlas.NAMES[id] + "  ·  " + reminder(id), () -> open(id));
+                    ready++;
+                }
+            }
+            if (ready == 0) text(page, "No refreshers due today.", 15, MUTED);
+            return;
+        }
+        EditText search = new EditText(this);
+        search.setHint("Search all " + Atlas.NAMES.length + " skills");
+        search.setHintTextColor(MUTED);
+        search.setTextColor(PAPER);
+        search.setSingleLine();
+        search.setText(query);
+        search.setSelection(query.length());
+        page.addView(search);
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            public void afterTextChanged(Editable s) {
+                query = s.toString();
+                showResults();
+            }
+        });
         HorizontalScrollView rail = new HorizontalScrollView(this);
         page.addView(rail);
         LinearLayout tabs = new LinearLayout(this);
@@ -87,6 +162,7 @@ public final class SkillsActivity extends Activity {
             int index = i;
             Button tab = action(tabs, AREAS[i], () -> {
                 area = index;
+                query = "";
                 scroll.scrollTo(0, 0);
                 refresh();
             });
@@ -95,11 +171,31 @@ public final class SkillsActivity extends Activity {
                 rail.post(() -> rail.scrollTo(tab.getLeft() - dp(20), 0));
             }
         }
-        for (int i = START[area]; i < START[area + 1]; i++) {
+        results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        page.addView(results);
+        showResults();
+    }
+
+    @Override public void onBackPressed() {
+        if (skill < 0 && browsing) {
+            browsing = false;
+            scroll.scrollTo(0, 0);
+            refresh();
+        } else super.onBackPressed();
+    }
+
+    private void showResults() {
+        results.removeAllViews();
+        String term = query.toLowerCase(Locale.ROOT).trim();
+        int start = term.isEmpty() ? START[area] : 0;
+        int end = term.isEmpty() ? START[area + 1] : Atlas.NAMES.length;
+        for (int i = start; i < end; i++) {
+            if (!Atlas.NAMES[i].toLowerCase(Locale.ROOT).contains(term)) continue;
             int destination = i;
             int rank = effectiveRank(i);
             int xp = SkillStore.xp(this, i);
-            LinearLayout panel = card();
+            LinearLayout panel = card(results);
             panel.setOnClickListener(view -> open(destination));
             panel.setFocusable(true);
             panel.setForeground(getDrawable(android.R.drawable.list_selector_background));
@@ -111,12 +207,14 @@ public final class SkillsActivity extends Activity {
             text(row, badge(rank, xp), 18, COPPER).setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
             if (rank < 8) {
                 meter(panel, xp, false);
+                text(panel, xp + " / 100 XP", 14, MUTED);
             }
             String note = reminder(i);
             if (!note.isEmpty()) {
                 text(panel, note, 14, MUTED);
             }
         }
+        if (results.getChildCount() == 0) text(results, "No matching skills. Try a shorter name.", 16, MUTED);
     }
 
     private int effectiveRank(int id) {
@@ -153,7 +251,7 @@ public final class SkillsActivity extends Activity {
         int earned = SkillStore.rank(this, skill);
         int xp = SkillStore.xp(this, skill);
         text(page, Atlas.NAMES[skill], 32, PAPER).setTypeface(Typeface.SERIF);
-        LinearLayout panel = card();
+        LinearLayout panel = card(page);
         text(panel, badge(rank, xp), 32, COPPER).setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         if (rank < earned) {
             text(panel, "Earned " + Atlas.RANKS[earned] + " · rebuild consistency to recover", 15, MUTED);
@@ -161,17 +259,38 @@ public final class SkillsActivity extends Activity {
         if (earned < 8) {
             meter(panel, xp, true);
             text(panel, xp + " / 100 XP toward " + Atlas.RANKS[earned + 1], 15, MUTED);
-            text(panel, Atlas.STEPS[skill][earned + 1], 18, PAPER);
+            int level = Math.min(5, xp / 20 + 1);
+            text(panel, "Level " + level + " of 5  ·  " + (xp >= 100 ? "XP complete" :
+                    (level * 20 - xp) + (level == 5 ? " XP to assessment" : " XP to next level")), 15, PAPER);
+        } else {
+            text(panel, "Highest rank reached  ·  Keep it sharp with recall", 15, MUTED);
         }
         String note = reminder(skill);
         if (!note.isEmpty()) {
             text(panel, note, 15, COPPER);
         }
+        if (inspected < 0) inspected = Math.min(8, earned + 1);
+        TextView status = new TextView(this);
+        TextView objective = new TextView(this);
+        page.addView(SkillRoute.ranks(this, skill, earned, inspected,
+                index -> inspect(index, earned, status, objective)));
+        status.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        status.setTextSize(14);
+        status.setTextColor(COPPER);
+        status.setPadding(0, dp(14), 0, dp(5));
+        page.addView(status);
+        objective.setTextSize(18);
+        objective.setTextColor(PAPER);
+        objective.setPadding(0, 0, 0, dp(12));
+        page.addView(objective);
+        inspect(inspected, earned, status, objective);
         if (skill >= 42) {
             highlight(action(page, "Log progress & view history",
                     () -> HabitLog.open(this, skill, this::refresh)));
         }
-        Button exam = action(page, xp >= 100 && earned < 8 ? "Rank assessment" : "Practice & recall",
+        long due = SkillStore.due(this, skill);
+        boolean ready = xp >= 100 && earned < 8 && due <= System.currentTimeMillis();
+        Button exam = action(page, ready ? (due > 0 ? "Retention check" : "Rank assessment") : "Practice & recall",
                 () -> SkillExam.open(this, skill, this::refresh));
         if (skill < 42) {
             highlight(exam);
@@ -182,29 +301,37 @@ public final class SkillsActivity extends Activity {
                 action(page, Atlas.NAMES[id] + "  ›", () -> open(id));
             }
         }
-        text(page, "Progression", 24, PAPER).setTypeface(Typeface.SERIF);
-        LinearLayout path = card();
-        for (int i = 0; i < Atlas.RANKS.length; i++) {
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            path.addView(row);
-            TextView tag = text(row, Atlas.RANKS[i], 17, i <= rank ? COPPER : MUTED);
-            tag.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            tag.setMinWidth(dp(48));
-            text(row, Atlas.STEPS[skill][i], 16, i == rank ? COPPER : PAPER);
+        int branches = 0;
+        for (int i = 0; i < Atlas.NEEDS.length; i++) {
+            int id = i;
+            for (int foundation : Atlas.NEEDS[i]) {
+                if (foundation == skill) {
+                    if (branches++ == 0) text(page, "Branches into", 22, PAPER);
+                    action(page, Atlas.NAMES[id] + "  ›", () -> open(id));
+                }
+            }
         }
         text(page, "Final challenge", 22, COPPER);
         text(page, Atlas.CAPSTONES[skill], 17, PAPER);
+    }
+
+    private void inspect(int index, int earned, TextView status, TextView objective) {
+        inspected = index;
+        String label = index == earned ? "EARNED RANK" : index < earned ? "REACHED" :
+                index == earned + 1 ? "NEXT CHALLENGE" : "PREVIEW";
+        status.setText(Atlas.RANKS[index] + "  /  " + label);
+        objective.setText(Atlas.STEPS[skill][index]);
     }
 
     private void meter(LinearLayout parent, int xp, boolean animate) {
         ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         parent.addView(bar, ViewGroup.LayoutParams.MATCH_PARENT, dp(14));
         bar.setMax(100);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(COPPER));
         bar.setProgress(xp, animate);
     }
 
-    private LinearLayout card() {
+    private LinearLayout card(LinearLayout parent) {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(16), dp(8), dp(16), dp(10));
@@ -215,7 +342,7 @@ public final class SkillsActivity extends Activity {
         panel.setBackground(enamel);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.setMargins(0, dp(10), 0, dp(8));
-        page.addView(panel, params);
+        parent.addView(panel, params);
         return panel;
     }
 
@@ -234,6 +361,7 @@ public final class SkillsActivity extends Activity {
         button.setAllCaps(false);
         button.setText(title);
         button.setTextColor(PAPER);
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff26453e));
         button.setMinHeight(dp(52));
         button.setOnClickListener(view -> run.run());
         parent.addView(button);

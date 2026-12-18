@@ -1,190 +1,126 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fitsSystemWindows="true" android:orientation="vertical">
-    <ScrollView android:id="@+id/dashboard_scroll" android:layout_width="match_parent"
-        android:layout_height="0dp" android:layout_weight="1">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:paddingBottom="32dp">
-            <FrameLayout android:layout_width="match_parent" android:layout_height="230dp">
-                <com.kyawminlwin.prometheus.ViaductView
-                    android:layout_width="match_parent" android:layout_height="match_parent" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_margin="20dp" android:text="@string/app_name" android:textColor="#142522"
-                    android:fontFamily="sans-serif-condensed" android:textStyle="bold" android:textSize="34sp" />
-            </FrameLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:paddingHorizontal="20dp">
-            <Button android:id="@+id/character_sheet"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" android:gravity="start|center_vertical"
-                android:padding="14dp" android:textColor="#FFB77C" android:textSize="18sp"
-                android:fontFamily="sans-serif-condensed" android:textAllCaps="false" />
-            <Button android:id="@+id/recall_skill"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textAllCaps="false" android:visibility="gone" />
-            <TextView
-                android:id="@+id/service_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp" />
-
-            <Button
-                android:id="@+id/setup_access"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/access_setup"
-                android:textAllCaps="false" />
-
-            <Button
-                android:id="@+id/open_plan"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/open_plan"
-                android:textAllCaps="false" />
-
-            <TextView
-                android:id="@+id/wallet_balances"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:textAppearance="?android:attr/textAppearanceMedium" />
-
-            <TextView
-                android:id="@+id/allowance_remaining"
-                android:textColor="#FFB77C" android:fontFamily="sans-serif-condensed" android:textSize="24sp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp" />
-
-            <TextView
-                android:id="@+id/access_session"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:id="@+id/access_paid_saved"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <Button
-                android:id="@+id/buy_allowance"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textAllCaps="false" />
-
-            <Button
-                android:id="@+id/end_session"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/access_end_session"
-                android:textAllCaps="false" />
-
-            <TextView
-                android:id="@+id/purchase_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:accessibilityLiveRegion="polite" />
-
-            <TextView
-                android:id="@+id/tools_heading"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="24dp"
-                android:paddingBottom="8dp"
-                android:text="@string/dashboard_tools"
-                android:textColor="#FFB77C"
-                android:fontFamily="sans-serif-condensed"
-                android:textSize="22sp" />
-
-            <Button
-                android:id="@+id/open_gym"
-                android:visibility="gone"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/open_gym"
-                android:textAllCaps="false" />
-
-            <Button
-                android:id="@+id/open_reminders"
-                android:visibility="gone"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/reminders"
-                android:textAllCaps="false" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/service_description" />
-
-            <Button
-                android:id="@+id/accessibility_settings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/accessibility_settings"
-                android:textAllCaps="false" />
-
-            <Button
-                android:id="@+id/choose_app"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/access_select_restrictions"
-                android:textAllCaps="false" />
-
-            <Button
-                android:id="@+id/blocking_targets"
-                android:textAllCaps="false"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
-
-            <TextView
-                android:id="@+id/last_result"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/recent_point_activity"
-                android:textAppearance="?android:attr/textAppearanceMedium" />
-
-            <TextView
-                android:id="@+id/point_history"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
-            </LinearLayout>
-        </LinearLayout>
-    </ScrollView>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dashboard_scroll" android:layout_width="match_parent"
+    android:layout_height="match_parent">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:background="#101E1C" android:orientation="horizontal">
-        <Button android:id="@+id/nav_today" style="?android:attr/borderlessButtonStyle"
-            android:layout_width="0dp" android:layout_weight="1" android:layout_height="60dp"
-            android:paddingHorizontal="1dp" android:textAllCaps="false" android:textSize="13sp"
-            android:text="@string/dashboard_today" />
-        <Button android:id="@+id/nav_records" style="?android:attr/borderlessButtonStyle"
-            android:layout_width="0dp" android:layout_weight="1" android:layout_height="60dp"
-            android:paddingHorizontal="1dp" android:textAllCaps="false" android:textSize="13sp"
-            android:text="@string/dashboard_records" />
-        <Button android:id="@+id/nav_chat" style="?android:attr/borderlessButtonStyle"
-            android:layout_width="0dp" android:layout_weight="1" android:layout_height="60dp"
-            android:paddingHorizontal="1dp" android:textAllCaps="false" android:textSize="13sp"
-            android:text="@string/dashboard_chat" />
-        <Button android:id="@+id/nav_skills" style="?android:attr/borderlessButtonStyle"
-            android:layout_width="0dp" android:layout_weight="1" android:layout_height="60dp"
-            android:paddingHorizontal="1dp" android:textAllCaps="false" android:textSize="13sp"
-            android:text="@string/records_skills" />
-        <Button android:id="@+id/nav_tools" style="?android:attr/borderlessButtonStyle"
-            android:layout_width="0dp" android:layout_weight="1" android:layout_height="60dp"
-            android:paddingHorizontal="1dp" android:textAllCaps="false" android:textSize="13sp"
-            android:text="@string/dashboard_tools" />
+        android:orientation="vertical" android:paddingBottom="32dp">
+        <FrameLayout android:id="@+id/landscape" android:layout_width="match_parent" android:layout_height="250dp">
+            <com.kyawminlwin.prometheus.ViaductView android:layout_width="match_parent" android:layout_height="match_parent"/>
+            <TextView android:id="@+id/brand" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_margin="20dp" android:textColor="#142522" android:fontFamily="sans-serif-condensed"
+                android:textStyle="bold" android:textSize="15sp" android:letterSpacing=".08"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="20dp" android:layout_marginTop="44dp" android:textColor="#142522"
+                android:fontFamily="serif" android:textStyle="bold" android:textSize="46sp" android:text="@string/dashboard_today"/>
+        </FrameLayout>
+        <LinearLayout android:id="@+id/today_panel" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingHorizontal="20dp">
+            <LinearLayout android:id="@+id/focus_panel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+            <Button android:id="@+id/recall_skill" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" 
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <Button android:id="@+id/open_gym" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="@string/open_gym"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <Button android:id="@+id/open_reminders" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="@string/reminders"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/more_panel" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingHorizontal="20dp">
+            <TextView android:id="@+id/tools_heading" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="38sp" android:textColor="#F3E6CB" android:text="More"
+                android:paddingVertical="4dp" android:fontFamily="serif" android:layout_marginTop="16dp"/>
+            <Button android:id="@+id/character_sheet" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="19sp" android:textColor="#FFB77C" 
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" android:fontFamily="serif" android:background="#243C34" android:padding="16dp"/>
+            <TextView android:id="@+id/wallet_balances" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#F3E6CB" 
+                android:paddingVertical="4dp" />
+            <TextView android:id="@+id/daily_log" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="24sp" android:textColor="#F3E6CB" android:text="Daily log"
+                android:paddingVertical="4dp" android:fontFamily="serif" android:layout_marginTop="20dp"/>
+            <Button android:id="@+id/piano_log" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="Piano    +"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <Button android:id="@+id/discipline_log" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="Discipline    +"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <Button android:id="@+id/sleep_log" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="Sleep    +"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <Button android:id="@+id/fitness_log" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="Workout &amp; weight    +"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <TextView android:id="@+id/access_heading" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="24sp" android:textColor="#F3E6CB" android:text="App access"
+                android:paddingVertical="4dp" android:fontFamily="serif" android:layout_marginTop="18dp"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/buffer_panel" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingHorizontal="20dp">
+            <TextView android:id="@+id/allowance_remaining" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="18sp" android:textColor="#F3E6CB" 
+                android:paddingVertical="4dp" />
+            <TextView android:id="@+id/access_session" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#F3E6CB" 
+                android:paddingVertical="4dp" />
+            <TextView android:id="@+id/access_paid_saved" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#F3E6CB" 
+                android:paddingVertical="4dp" />
+            <Button android:id="@+id/buy_allowance" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" 
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <Button android:id="@+id/end_session" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="@string/access_end_session"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <TextView android:id="@+id/purchase_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="15sp" android:textColor="#F3E6CB" 
+                android:paddingVertical="4dp" android:accessibilityLiveRegion="polite"/>
+            <TextView android:id="@+id/service_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#F3E6CB" 
+                android:paddingVertical="4dp" />
+            <Button android:id="@+id/setup_access" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="@string/access_setup"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/agenda" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingHorizontal="20dp">
+            <Button android:id="@+id/open_plan" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="23sp" android:textColor="#FFB77C" android:text="Daily plan    ›"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" android:fontFamily="serif"/>
+            <LinearLayout android:id="@+id/task_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/settings_panel" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingHorizontal="20dp">
+            <Button android:id="@+id/choose_app" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="@string/access_select_restrictions"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <Button android:id="@+id/blocking_targets" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" 
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <Button android:id="@+id/accessibility_settings" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="@string/accessibility_settings"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <Button android:id="@+id/nav_records" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="Records &amp; task links"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <Button android:id="@+id/sync" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="Backup &amp; merge"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <Button android:id="@+id/motion" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" 
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <Button android:id="@+id/history" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#FFB77C" android:text="Task history"
+                style="?android:attr/borderlessButtonStyle" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:textAllCaps="false" />
+            <TextView android:id="@+id/last_result" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#F3E6CB" 
+                android:paddingVertical="4dp" />
+            <TextView android:id="@+id/recent" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="20sp" android:textColor="#F3E6CB" android:text="@string/recent_point_activity"
+                android:paddingVertical="4dp" />
+            <TextView android:id="@+id/point_history" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textColor="#F3E6CB" 
+                android:paddingVertical="4dp" />
+        </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</ScrollView>

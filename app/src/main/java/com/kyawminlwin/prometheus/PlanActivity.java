@@ -44,6 +44,7 @@ public final class PlanActivity extends Activity {
     private final Set<String> reviewing = new HashSet<>();
     private LocalDate selectedDate;
     private LinearLayout content;
+    private String focus;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -52,7 +53,13 @@ public final class PlanActivity extends Activity {
         store = new PlanStore(database);
         reviews = new ReviewStore(database);
         selectedDate = state == null ? LocalDate.now() : LocalDate.parse(state.getString(SELECTED_DATE));
+        if (state == null && getIntent().hasExtra("day"))
+            selectedDate = LocalDate.parse(getIntent().getStringExtra("day"));
+        if (state == null && getIntent().hasExtra("plan_date"))
+            selectedDate = LocalDate.parse(getIntent().getStringExtra("plan_date"));
+        focus = state == null ? getIntent().getStringExtra("focus") : state.getString("focus");
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(0xff142522);
         scroll.setFitsSystemWindows(true);
         content = column();
         int inset = dp(24);
@@ -64,6 +71,7 @@ public final class PlanActivity extends Activity {
 
     @Override
     protected void onSaveInstanceState(Bundle state) {
+        state.putString("focus", focus);
         state.putString(SELECTED_DATE, selectedDate.toString());
         super.onSaveInstanceState(state);
     }
@@ -75,12 +83,22 @@ public final class PlanActivity extends Activity {
         TextView title = new TextView(this);
         title.setText(today ? R.string.daily_today : R.string.open_plan);
         title.setTextSize(34);
-        title.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
+        title.setTypeface(android.graphics.Typeface.SERIF);
         title.setTextColor(Color.rgb(243, 230, 203));
         content.addView(title);
         label(date);
 
         List<PlanStore.ScheduledTask> tasks = store.tasksFor(selectedDate.toString());
+        if (focus != null) {
+            for (PlanStore.ScheduledTask task : tasks) {
+                if (focus.equals(task.task.id)) {
+                    button(content, "View full day", () -> { focus = null; render(); });
+                    renderTask(task);
+                    return;
+                }
+            }
+            focus = null;
+        }
         if (tasks.isEmpty()) {
             TextView prompt = new TextView(this);
             prompt.setText(R.string.daily_empty);
@@ -548,6 +566,8 @@ public final class PlanActivity extends Activity {
     private Button button(LinearLayout container, String title, Runnable action) {
         Button button = new Button(this);
         button.setText(title);
+        button.setTextColor(0xffffb77c);
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff223b34));
         button.setAllCaps(false);
         button.setOnClickListener(view -> action.run());
         container.addView(button);
@@ -558,12 +578,17 @@ public final class PlanActivity extends Activity {
         TextView heading = new TextView(this);
         heading.setTextAppearance(android.R.style.TextAppearance_Material_Title);
         heading.setPadding(0, dp(16), 0, dp(6));
+        heading.setTypeface(android.graphics.Typeface.SERIF);
+        heading.setTextColor(0xfff3e6cb);
         heading.setText(title);
         content.addView(heading);
     }
 
     private void label(String value) {
         TextView label = new TextView(this);
+        label.setTextSize(16);
+        label.setTextColor(0xffc5d3c8);
+        label.setPadding(0, dp(4), 0, dp(6));
         label.setText(value);
         content.addView(label);
     }

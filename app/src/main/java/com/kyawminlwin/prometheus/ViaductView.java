@@ -35,7 +35,8 @@ public final class ViaductView extends View {
 
     @Override public void onVisibilityAggregated(boolean visible) {
         super.onVisibilityAggregated(visible);
-        if (visible && ValueAnimator.areAnimatorsEnabled()) {
+        if (visible && ValueAnimator.areAnimatorsEnabled()
+                && getContext().getSharedPreferences("viaduct", 0).getBoolean("motion", true)) {
             if (!crossing.isStarted()) {
                 crossing.start();
                 crossing.setCurrentPlayTime(9000);

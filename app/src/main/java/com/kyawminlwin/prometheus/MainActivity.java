@@ -9,6 +9,8 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
+import android.graphics.Typeface;
 import android.widget.TextView;
 
 import java.text.Collator;
@@ -23,7 +25,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
-public final class MainActivity extends Activity {
+public class MainActivity extends Activity {
     private static final Pattern GYM = Pattern.compile("\\bgym\\b", Pattern.CASE_INSENSITIVE);
     private SharedPreferences preferences;
     private UnlockStore wallet;
@@ -43,16 +45,36 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-        android.widget.ScrollView dashboard = findViewById(R.id.dashboard_scroll);
-        findViewById(R.id.nav_today).setOnClickListener(view -> dashboard.smoothScrollTo(0, 0));
-        findViewById(R.id.nav_chat).setOnClickListener(view ->
-                startActivity(new Intent(this, AssistantActivity.class)));
-        findViewById(R.id.nav_skills).setOnClickListener(view ->
-                startActivity(new Intent(this, SkillsActivity.class)));
-        findViewById(R.id.nav_tools).setOnClickListener(view ->
-                dashboard.smoothScrollTo(0, findViewById(R.id.allowance_remaining).getTop()
-                        + ((View) findViewById(R.id.allowance_remaining).getParent()).getTop()));
+        boolean more = this instanceof MoreActivity;
+        View dashboard = getLayoutInflater().inflate(R.layout.activity_main, null);
+        setContentView(ViaductNav.wrap(this, dashboard, more ? 4 : 0));
+        for (int id : new int[]{R.id.landscape, R.id.today_panel, R.id.agenda})
+            findViewById(id).setVisibility(more ? View.GONE : View.VISIBLE);
+        for (int id : new int[]{R.id.more_panel, R.id.settings_panel})
+            findViewById(id).setVisibility(more ? View.VISIBLE : View.GONE);
+        int[] logs = {R.id.piano_log, R.id.discipline_log, R.id.sleep_log, R.id.fitness_log};
+        for (int i = 0; i < logs.length; i++) {
+            int skill = i + 42;
+            findViewById(logs[i]).setOnClickListener(v -> startActivity(new Intent(this,
+                    SkillsActivity.class).putExtra("skill", skill).putExtra("log", true)));
+        }
+        findViewById(R.id.sync).setOnClickListener(v ->
+                startActivity(new Intent(this, RecordsSyncActivity.class)));
+        findViewById(R.id.history).setOnClickListener(v -> {
+            LocalDate now = LocalDate.now();
+            new android.app.DatePickerDialog(this, (picker, y, m, d) ->
+                    startActivity(new Intent(this, PlanActivity.class).putExtra("day",
+                            LocalDate.of(y, m + 1, d).toString())),
+                    now.getYear(), now.getMonthValue() - 1, now.getDayOfMonth()).show();
+        });
+        SharedPreferences display = getSharedPreferences("viaduct", MODE_PRIVATE);
+        Button motion = findViewById(R.id.motion);
+        motion.setText(display.getBoolean("motion", true) ? "Motion   ·   On" : "Motion   ·   Off");
+        motion.setOnClickListener(v -> {
+            boolean enabled = !display.getBoolean("motion", true);
+            display.edit().putBoolean("motion", enabled).apply();
+            motion.setText(enabled ? "Motion   ·   On" : "Motion   ·   Off");
+        });
         preferences = BlockingSettings.preferences(this);
         wallet = UnlockStore.get(this);
         access = new AccessStore(this, wallet);
@@ -128,6 +150,16 @@ public final class MainActivity extends Activity {
         request.setText(state.buffer == 0 ? R.string.access_request_paid : R.string.access_request_buffer);
         UnlockStore.Snapshot balances = wallet.read();
         CharacterSheet.show(this, balances.xp);
+        boolean more = this instanceof MoreActivity;
+        findViewById(R.id.service_status).setVisibility(more || !connected || !state.configured ? View.VISIBLE : View.GONE);
+        findViewById(R.id.end_session).setVisibility(state.pkg == null ? View.GONE : View.VISIBLE);
+        findViewById(R.id.buy_allowance).setVisibility(state.pkg != null || !state.configured ? View.GONE : View.VISIBLE);
+        findViewById(R.id.access_session).setVisibility(state.clockBehind || state.pkg != null ? View.VISIBLE : View.GONE);
+        findViewById(R.id.access_paid_saved).setVisibility(state.paidBalance > 0 ? View.VISIBLE : View.GONE);
+        if (!more) {
+            set(R.id.brand, "PROMETHEUS      /      LV " + (1 + balances.xp / 500) + "   ·   " + balances.points + " pts");
+            renderToday();
+        }
         set(R.id.wallet_balances, getString(R.string.wallet_balances, balances.points, balances.xp));
         List<String> changes = new ArrayList<>();
         for (int delta : wallet.recentPointChanges()) {
@@ -140,6 +172,87 @@ public final class MainActivity extends Activity {
                 : getString(preferences.getBoolean(BlockingSettings.LAST_SUCCESS, false)
                         ? R.string.interception_succeeded : R.string.interception_failed,
                         BlockingSettings.appLabel(this, last)));
+    }
+
+    private void renderToday() {
+        LinearLayout focus = findViewById(R.id.focus_panel);
+        LinearLayout queue = findViewById(R.id.task_list);
+        focus.removeAllViews();
+        queue.removeAllViews();
+        PlanStore store = new PlanStore(wallet);
+        List<PlanStore.ScheduledTask> tasks = store.tasksFor(displayedDay.toString());
+        PlanStore.ScheduledTask first = null;
+        int submitted = 0;
+        for (PlanStore.ScheduledTask item : tasks) {
+            if (item.submittedAt != null) submitted++;
+            else if (first == null || item.startedAt != null) first = item;
+        }
+        PlanStore.ScheduledTask current = first;
+        String day = displayedDay.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK))
+                .toUpperCase(Locale.UK);
+        TextView caption = new TextView(this);
+        caption.setTypeface(Typeface.MONOSPACE);
+        caption.setTextColor(0xffffb77c);
+        caption.setTextSize(13);
+        caption.setText(day + (current == null ? "" : (current.startedAt == null ? "   /   UP NEXT" : "   /   ACTIVE")
+                + "   ·   " + current.task.minutes + " MIN"));
+        focus.addView(caption);
+        TextView title = new TextView(this);
+        title.setTypeface(Typeface.SERIF);
+        title.setTextSize(28);
+        title.setTextColor(0xfff3e6cb);
+        title.setPadding(0, dp(6), 0, dp(12));
+        title.setText(current != null ? current.task.title : tasks.isEmpty() ? "Plan your day" : "All tasks submitted");
+        focus.addView(title);
+        if (current != null) {
+            action(focus, current.startedAt == null ? "Start task  →" : "Continue task  →", () -> {
+                if (current.startedAt == null && !store.start(current.task.id, System.currentTimeMillis())) {
+                    android.widget.Toast.makeText(this, R.string.cannot_start_task, android.widget.Toast.LENGTH_LONG).show();
+                    startActivity(new Intent(this, PlanActivity.class));
+                    return;
+                }
+                detail(current);
+            }, true);
+        }
+        set(R.id.open_plan, tasks.isEmpty() ? "Daily plan   ›" : "Daily plan    " + submitted + "/" + tasks.size() + " submitted   ›");
+        action(tasks.isEmpty() ? focus : queue, "Plan with me  →", () -> startActivity(
+                new Intent(this, AssistantActivity.class).putExtra("plan_mode", true)
+                        .putExtra("plan_date", displayedDay.toString())), tasks.isEmpty());
+        for (PlanStore.ScheduledTask item : tasks) {
+            if (item != current) action(queue, item.task.title + "    ·    "
+                    + (item.submittedAt == null ? item.task.minutes + " min" : "Submitted"),
+                    () -> detail(item), false);
+        }
+    }
+
+    private void detail(PlanStore.ScheduledTask item) {
+        startActivity(new Intent(this, PlanActivity.class).putExtra("focus", item.task.id)
+                .putExtra("day", displayedDay.toString()));
+    }
+
+    private int dp(int n) { return ViaductNav.dp(this, n); }
+
+    private void action(LinearLayout parent, String name, Runnable run, boolean primary) {
+        Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        b.setText(name);
+        b.setAllCaps(false);
+        b.setTextColor(primary ? 0xff142522 : 0xfff3e6cb);
+        b.setTextSize(16);
+        b.setOnClickListener(v -> run.run());
+        if (primary) {
+            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+            pill.setColor(0xffefab70);
+            pill.setCornerRadius(dp(28));
+            b.setBackground(pill);
+            b.setPadding(dp(20), dp(10), dp(20), dp(10));
+        } else {
+            View rule = new View(this);
+            rule.setBackgroundColor(0xff395047);
+            parent.addView(rule, -1, dp(1));
+            b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+            b.setPadding(0, dp(10), 0, dp(10));
+        }
+        parent.addView(b, primary ? -2 : -1, -2);
     }
 
     private void chooseEssentials() {
