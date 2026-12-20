@@ -375,6 +375,10 @@ public final class ProjectsScreen extends Activity {
                     + "SELECT ?,?,COALESCE(MAX(position),-1)+1,?,?,'Research',25,25,25,?,?,1 "
                     + "FROM plan_tasks WHERE scheduled_date=?", new Object[]{id, day, title, p.nextStep,
                     p.nextStep, "Describe the experiment, result and one observation or artifact.", day});
+            if (!new WeekStore(db).fits(day)) {
+                Toast.makeText(this,"Today's timetable is full.",Toast.LENGTH_LONG).show();
+                return false;
+            }
             records.link(id, 0, p.id);
             int skill = SKILL[kind(p.title)];
             if (skill >= 0 && !SkillStore.link(this, id, new int[]{skill})) throw new SQLiteException();

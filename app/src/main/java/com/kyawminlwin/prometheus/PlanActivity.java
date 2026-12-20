@@ -544,7 +544,7 @@ public final class PlanActivity extends Activity {
                         selectedDate = LocalDate.parse(plan.date);
                         render();
                     } catch (SQLiteConstraintException duplicate) {
-                        notice(getString(R.string.duplicate_plan));
+                        notice("Timetable conflict".equals(duplicate.getMessage()) ? "The plan exceeds the free time on this day." : getString(R.string.duplicate_plan));
                     }
                 }).show();
     }

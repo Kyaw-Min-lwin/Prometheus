@@ -69,6 +69,8 @@ final class PlanStore {
                 values.put("allow_partial", task.partial);
                 db.insertOrThrow("plan_tasks", null, values);
             }
+            if (!new WeekStore(db).fits(plan.date))
+                throw new android.database.sqlite.SQLiteConstraintException("Timetable conflict");
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();

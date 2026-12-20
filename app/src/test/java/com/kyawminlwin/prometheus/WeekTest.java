@@ -53,6 +53,17 @@ public class WeekTest {
         assertTrue(contextText.contains("10:00–11:30"));
         assertTrue(contextText.contains("Due · Demo"));
     }
+    @Test public void fullTimetableRejectsImportedPlanWithoutPartialWrites() throws Exception {
+        week.add(day,0,1440,"Fully booked",WeekStore.BLOCK,1,1);
+        DailyPlan input=DailyPlan.parse("{\"version\":1,\"date\":\"" + day + "\",\"availableMinutes\":40,"
+                + "\"tasks\":[{\"id\":\"abc\",\"title\":\"Calculus\",\"description\":\"Read notes\","
+                + "\"category\":\"Maths\",\"estimatedMinutes\":30,\"maxPoints\":25,\"maxXp\":5,"
+                + "\"expectedOutcome\":\"Summary\",\"verificationMethod\":\"Show notes\",\"allowPartial\":false}]}");
+        assertThrows(android.database.sqlite.SQLiteConstraintException.class,()->plans.importPlan(input));
+        assertTrue(plans.tasksFor(day.toString()).isEmpty());
+        assertEquals(1,week.day(day).size());
+    }
+
     @Test public void movedTaskStaysMoved() {
         week.add(day,600,30,"Piano",WeekStore.TASK,1,1);
         WeekStore.Entry e=week.day(day).get(0);
