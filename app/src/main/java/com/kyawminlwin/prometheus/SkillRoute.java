@@ -25,6 +25,8 @@ final class SkillRoute extends LinearLayout {
     private final int[][] edges;
     private final int earned;
     private final DashPathEffect dash;
+    private int terrain;
+    private final Path contours = new Path();
 
     private SkillRoute(Context context, int[][] edges, int earned) {
         super(context);
@@ -42,6 +44,9 @@ final class SkillRoute extends LinearLayout {
         int[][] links = new int[Atlas.RANKS.length - 1][2];
         for (int i = 0; i < links.length; i++) links[i] = new int[]{i, i + 1};
         SkillRoute map = new SkillRoute(c, links, earned);
+        map.terrain = skill;
+        map.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xff26483e, 0xff102522}));
         for (int i = 0; i < Atlas.RANKS.length; i++) {
             int id = i;
             // Preserve ascending traversal order even on the returning stretch.
@@ -87,8 +92,14 @@ final class SkillRoute extends LinearLayout {
         for (int i = 0; i < stops.size(); i++) {
             TextView node = stops.get(i);
             node.setSelected(i == index);
-            style(node, i == earned ? COPPER : i < earned ? MINT : PAPER, i == earned, i == index);
+            node.setTextColor(i == earned ? INK : i < earned ? MINT : PAPER);
+            node.setForeground(getContext().getDrawable(android.R.drawable.list_selector_background));
+            node.setMinHeight(dp(60));
+            node.setSingleLine();
+            node.setAutoSizeTextTypeUniformWithConfiguration(dp(11), dp(18), 1, android.util.TypedValue.COMPLEX_UNIT_PX);
+            node.setPadding(dp(8), 0, dp(8), 0);
         }
+        invalidate();
     }
 
     private void style(TextView node, int color, boolean filled, boolean focus) {
@@ -121,11 +132,58 @@ final class SkillRoute extends LinearLayout {
         line.setLayoutDirection(LAYOUT_DIRECTION_LTR);
         for (int i : indices) {
             LayoutParams lp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
-            int inset = dp(earned < 0 ? 5 : 10);
-            lp.setMargins(inset, dp(12), inset, dp(12));
+            int inset = dp(earned < 0 ? 5 : 3);
+            lp.setMargins(inset, dp(9), inset, dp(9));
             line.addView(stops.get(i), lp);
         }
         addView(line);
+    }
+
+    // Topographic engraving, computed once for the available map size.
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w,h,oldW,oldH);
+        contours.rewind();
+        if (earned < 0) return;
+        for (int n = -5; n <= 26; n++) {
+            for (int j = 0; j <= 90; j++) {
+                double u = j / 90.0;
+                float y = (float)(h * (n / 21.0 + .083 * Math.sin(u*6 + terrain + n*.16)
+                        + .036 * Math.cos(u*13 - terrain*.7 - n*.21)));
+                if (j == 0) contours.moveTo(0,y);
+                else contours.lineTo((float)(u*w), y);
+            }
+        }
+    }
+
+    private void dial(Canvas c, int i) {
+        TextView node = stops.get(i);
+        float x = node.getX() + node.getWidth()/2f, y = centerY(node);
+        float radius = Math.min(node.getWidth()/2f - dp(4), dp(26));
+        if (radius <= 0) return;
+        int rim = i == earned ? COPPER : i < earned ? MINT : 0xff66877c;
+        pen.setStyle(Paint.Style.FILL);
+        pen.setColor(0xff10201d);
+        c.drawCircle(x,y,radius+dp(3),pen);
+        pen.setColor(i == earned ? COPPER : i < earned ? 0xff26483c : 0xff142522);
+        c.drawCircle(x,y,radius-dp(3),pen);
+        pen.setStyle(Paint.Style.STROKE);
+        pen.setStrokeWidth(dp(2));
+        pen.setColor(rim);
+        c.drawCircle(x,y,radius,pen);
+        if (node.isSelected()) {
+            pen.setColor(COPPER);
+            float outer = radius + dp(5);
+            for (int k=0; k<4; k++)
+                c.drawArc(x-outer,y-outer,x+outer,y+outer, k*90+14,62,false,pen);
+        }
+        if (i < earned) {
+            pen.setStyle(Paint.Style.FILL);
+            pen.setColor(MINT);
+            c.drawCircle(x,y+radius,dp(7),pen);
+            pen.setColor(INK);
+            c.drawLine(x-dp(3),y+radius,x-dp(1),y+radius+dp(2),pen);
+            c.drawLine(x-dp(1),y+radius+dp(2),x+dp(3),y+radius-dp(2),pen);
+        }
     }
 
     @Override protected void onDraw(Canvas c) {
@@ -136,6 +194,9 @@ final class SkillRoute extends LinearLayout {
             for (int y = dp(8); y < getHeight(); y += dp(16)) c.drawCircle(x, y, dp(1), pen);
         }
         pen.setStyle(Paint.Style.STROKE);
+        pen.setColor(0x266eaf96);
+        pen.setStrokeWidth(dp(1));
+        c.drawPath(contours,pen);
         for (int[] link : edges) {
             TextView from = stops.get(link[0]), to = stops.get(link[1]);
             float ax = from.getX() + from.getWidth() / 2f;
@@ -154,6 +215,7 @@ final class SkillRoute extends LinearLayout {
             c.drawPath(path, pen);
             pen.setPathEffect(null);
         }
+        if (earned >= 0) for (int i=0; i<stops.size(); i++) dial(c,i);
     }
 
     private float centerY(TextView node) {

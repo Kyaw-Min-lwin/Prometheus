@@ -113,6 +113,16 @@ public final class ViaductTest {
         });
     }
 
+    @Test @Config(sdk=33,qualifiers="w320dp-h640dp")
+    public void narrowMoreStacksLogs() {
+        launch(MoreActivity.class, new Intent(context, MoreActivity.class), a -> {
+            View piano = a.findViewById(R.id.piano_log);
+            View sleep = a.findViewById(R.id.discipline_log);
+            assertTrue(piano.getParent() != sleep.getParent());
+            assertTrue(piano.isClickable());
+        });
+    }
+
     @Test public void projectsHasItsOwnDestination() {
         launch(ProjectsScreen.class, new Intent(context, ProjectsScreen.class), activity -> {
             View root = activity.findViewById(android.R.id.content);

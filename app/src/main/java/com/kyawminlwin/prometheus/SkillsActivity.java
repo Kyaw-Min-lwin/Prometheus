@@ -257,7 +257,18 @@ public final class SkillsActivity extends Activity {
             text(panel, "Earned " + Atlas.RANKS[earned] + " · rebuild consistency to recover", 15, MUTED);
         }
         if (earned < 8) {
-            meter(panel, xp, true);
+            LinearLayout divisions = new LinearLayout(this);
+            divisions.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            panel.addView(divisions);
+            for (int i=0; i<5; i++) {
+                LinearLayout part = new LinearLayout(this);
+                part.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0,-2,1);
+                cell.setMargins(dp(2),0,dp(2),0);
+                divisions.addView(part, cell);
+                text(part, DIVISIONS[i], 13, xp >= i*20 ? COPPER : MUTED).setGravity(Gravity.CENTER);
+                meter(part, Math.max(0,Math.min(100,(xp-i*20)*5)),true);
+            }
             text(panel, xp + " / 100 XP toward " + Atlas.RANKS[earned + 1], 15, MUTED);
             int level = Math.min(5, xp / 20 + 1);
             text(panel, "Level " + level + " of 5  ·  " + (xp >= 100 ? "XP complete" :
@@ -278,11 +289,13 @@ public final class SkillsActivity extends Activity {
         status.setTextSize(14);
         status.setTextColor(COPPER);
         status.setPadding(0, dp(14), 0, dp(5));
-        page.addView(status);
+        LinearLayout ticket = card(page);
+        ticket.addView(status);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         objective.setTextSize(18);
         objective.setTextColor(PAPER);
         objective.setPadding(0, 0, 0, dp(12));
-        page.addView(objective);
+        ticket.addView(objective);
         inspect(inspected, earned, status, objective);
         if (skill >= 42) {
             highlight(action(page, "Log progress & view history",
@@ -321,6 +334,14 @@ public final class SkillsActivity extends Activity {
                 index == earned + 1 ? "NEXT CHALLENGE" : "PREVIEW";
         status.setText(Atlas.RANKS[index] + "  /  " + label);
         objective.setText(Atlas.STEPS[skill][index]);
+        if (objective.isLaidOut()) {
+            if (ViaductNav.motion(this)) {
+                objective.setAlpha(.55f);
+                objective.animate().alpha(1).setDuration(180).start();
+            }
+            objective.post(() -> objective.requestRectangleOnScreen(
+                    new android.graphics.Rect(0,0,objective.getWidth(),objective.getHeight()), false));
+        }
     }
 
     private void meter(LinearLayout parent, int xp, boolean animate) {

@@ -31,7 +31,19 @@ final class CharacterSheet {
         Button character = host.findViewById(R.id.character_sheet);
         String label = "LV " + (1 + xp / 500) + "   /   " + selected + "\n"
                 + (xp % 500) + " / 500 XP     ·     " + titles.size() + " titles";
-        character.setText(label);
+        if (host instanceof MoreActivity) {
+            String top = "LEVEL " + (1 + xp / 500) + "    /    " + titles.size() + " TITLES   ›";
+            String bottom = (xp % 500) + " / 500 XP";
+            android.text.SpannableString pass = new android.text.SpannableString(
+                    top + "\n" + selected + "\n" + bottom);
+            for (int start : new int[]{0,pass.length()-bottom.length()}) {
+                int end = start == 0 ? top.length() : pass.length();
+                pass.setSpan(new android.text.style.RelativeSizeSpan(.68f),start,end,33);
+                pass.setSpan(new android.text.style.TypefaceSpan("monospace"),start,end,33);
+                pass.setSpan(new android.text.style.ForegroundColorSpan(0xffffbe8b),start,end,33);
+            }
+            character.setText(pass);
+        } else character.setText(label);
         character.setOnClickListener(v -> new AlertDialog.Builder(host)
                 .setTitle("Equip a title")
                 .setSingleChoiceItems(titles.toArray(new String[0]), titles.indexOf(selected), (dialog, index) -> {
