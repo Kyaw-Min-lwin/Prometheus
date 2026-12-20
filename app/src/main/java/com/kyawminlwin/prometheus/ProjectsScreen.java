@@ -45,6 +45,7 @@ public final class ProjectsScreen extends Activity {
         {"AETHER", "Spatial engineering", "Map a pinch gesture to a single axis and test how precisely you can rotate a model."}
     };
     private RecordsStore records;
+    private ProjectHistory history;
     private SharedPreferences prefs;
     private ScrollView scroll;
     private LinearLayout page;
@@ -60,6 +61,8 @@ public final class ProjectsScreen extends Activity {
             archive = state.getBoolean("archive");
         }
         seed();
+        seedArchive();
+        history = new ProjectHistory(this);
         scroll = new ScrollView(this);
         page = column();
         page.setPadding(dp(21), dp(22), dp(21), dp(32));
@@ -104,6 +107,25 @@ public final class ProjectsScreen extends Activity {
         edit.putBoolean("initialised", true).apply();
     }
 
+    private void seedArchive() {
+        if (prefs.getBoolean("registered_history", false)) return;
+        String[][] prior = {{"AutoSim", "University AI agent competition"},
+                {"ViT vs CNN on MNIST", "Image classification comparison and presentation"}};
+        SharedPreferences.Editor edit = prefs.edit();
+        for (String[] pair : prior) {
+            boolean exists = false;
+            for (Project p : records.projects()) {
+                if (p.title.trim().equalsIgnoreCase(pair[0])) { exists = true; break; }
+            }
+            if (exists) continue;
+            records.saveProject(new Project(0, pair[0], pair[1], "", "", ""));
+            for (Project p : records.projects()) {
+                if (p.title.equals(pair[0])) edit.putBoolean("archive" + p.id, true);
+            }
+        }
+        edit.putBoolean("registered_history", true).apply();
+    }
+
     private void render() {
         page.removeAllViews();
         List<Project> list = new ArrayList<>();
@@ -125,11 +147,67 @@ public final class ProjectsScreen extends Activity {
         if (!archive) action(tools, "+ New", () -> edit(null));
         if (archive) {
             heading(page, "Honours");
-            label(page, "AutoSim  ·  1st in the university AI agent competition", 16, PAPER, null);
-            label(page, "ViT vs CNN on MNIST  ·  1st place", 16, PAPER, null).setPadding(0, dp(10), 0, dp(18));
+            mono(page, "PERSONAL HISTORY  /  NO XP", MUTED);
+            for (ProjectHistory.Entry e : history.entries()) {
+                divider(page);
+                action(page, e.caption() + "   ›", () -> honour(e, e.project));
+                label(page, e.result, 16, PAPER, null).setPadding(0, 0, 0, dp(12));
+            }
+            action(page, "+ Add achievement", () -> honour(null, 0));
+            heading(page, "Stored projects");
         }
         for (Project p : list) card(p);
         divider(page);
+    }
+
+    private void honour(ProjectHistory.Entry entry, long projectId) {
+        LinearLayout box = inset();
+        heading(box, entry == null ? "Add achievement" : "Edit achievement");
+        EditText title = field(box, "Achievement", entry == null ? "" : entry.title, true);
+        EditText result = field(box, "Result", entry == null ? "" : entry.result, false);
+        EditText period = field(box, "When · optional", entry == null ? "" : entry.period, true);
+        List<Project> all = records.projects();
+        String[] choices = new String[all.size() + 1];
+        choices[0] = "No linked project";
+        int[] selected = {0};
+        for (int i=0; i<all.size(); i++) {
+            choices[i+1] = all.get(i).title;
+            if (all.get(i).id == projectId) selected[0] = i+1;
+        }
+        mono(box, "Linked project", COPPER);
+        TextView link = label(box, choices[selected[0]] + "   ▾", 16, PAPER, null);
+        link.setMinimumHeight(dp(48));
+        link.setGravity(Gravity.CENTER_VERTICAL);
+        link.setFocusable(true);
+        link.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Linked project")
+                .setSingleChoiceItems(choices, selected[0], (picker,index) -> {
+                    selected[0] = index;
+                    link.setText(choices[index] + "   ▾");
+                    picker.dismiss();
+                }).show());
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(viewport(box)).create();
+        LinearLayout buttons = row(box);
+        grow(action(buttons, "Save", () -> {
+            if (value(title).isEmpty()) { title.setError("Name this achievement"); return; }
+            if (value(result).isEmpty()) { result.setError("Add the outcome"); return; }
+            long id = selected[0] == 0 ? 0 : all.get(selected[0]-1).id;
+            history.save(entry == null ? 0 : entry.id, id, value(title), value(result), value(period));
+            dialog.dismiss();
+            render();
+        }));
+        action(buttons, "Cancel", dialog::dismiss);
+        if (entry != null) {
+            action(box, "Remove achievement", () -> new AlertDialog.Builder(this)
+                    .setTitle("Remove " + entry.title + "?")
+                    .setMessage("The project and verified work will stay in your records.")
+                    .setNegativeButton("Cancel",null)
+                    .setPositiveButton("Remove", (d,index) -> {
+                        history.remove(entry.id);
+                        dialog.dismiss();
+                        render();
+                    }).show());
+        }
+        dialog.show();
     }
 
     private void card(Project p) {
@@ -190,8 +268,9 @@ public final class ProjectsScreen extends Activity {
     }
 
     private void discuss(Project p) {
-        startActivity(new Intent(this, AssistantActivity.class).putExtra("chat_draft",
-                "Help me plan a 25-minute experiment for " + p.title + ". " + p.nextStep));
+        startActivity(new Intent(this, AssistantActivity.class).putExtra("project_id", p.id)
+                .putExtra("chat_draft", archive ? "Help me reflect on what I learned from " + p.title + "."
+                        : "Help me plan a 25-minute experiment for " + p.title + ". " + p.nextStep));
     }
 
     private void workspace(Project p, List<VerifiedTask> verified) {
@@ -223,6 +302,12 @@ public final class ProjectsScreen extends Activity {
                 mono(box, t.date + "  ·  " + t.percent + "%", MUTED);
             }
         }
+        for (ProjectHistory.Entry e : history.entries()) {
+            if (e.project != p.id) continue;
+            action(box, e.caption() + "   ›", () -> { dialog.dismiss(); honour(e, p.id); });
+            label(box, e.result, 16, PAPER, null);
+        }
+        action(box, "+ Record achievement", () -> { dialog.dismiss(); honour(null, p.id); });
         action(box, archive ? "Restore to active projects" : "Move to archive", () -> {
             prefs.edit().putBoolean("archive" + p.id, !archive).apply();
             expanded = -1;

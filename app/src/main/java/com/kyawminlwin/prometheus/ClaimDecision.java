@@ -34,18 +34,22 @@ final class ClaimDecision {
             return pending("The claim does not contain enough detail.",
                     "What did you complete? Provide the result requested in the task.");
         }
+        if (isLearning(claim) && claim.evidence.trim().length() < 45) {
+            return pending("A learning claim needs a little more than a completion note.",
+                    "For " + claim.task.title + ", what principle did you use? Show one new example and explain why it works.");
+        }
         if (isReading(claim) && claim.source.trim().length() < 40) {
             return pending("The reading claim needs source material.",
                     "Paste a relevant passage from the material, then explain it in your own words.");
         }
-        if (isReading(claim) && claim.source.replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT)
+        if (isLearning(claim) && claim.source.replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT)
                 .contains(claim.evidence.trim().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT))) {
             return pending("The explanation repeats the supplied passage.",
                     "How would you apply the idea in this passage to a new example?");
         }
         if (shortSession(claim) && (claim.source.trim().length() < 20
                 || claim.source.trim().equalsIgnoreCase(claim.evidence.trim()))) {
-            return pending("Your recorded session was " + (claim.submittedAt - claim.startedAt) / 1000
+            return pending("Your recorded session was " + claim.focusedMs(claim.submittedAt) / 1000
                     + " seconds for " + claim.progress + "% of a " + claim.task.minutes + " minute task.",
                     "What made this possible? Explain any earlier work in your notes and add a separate "
                     + "result, worked example or excerpt in the source field.");
@@ -56,7 +60,7 @@ final class ClaimDecision {
     static boolean shortSession(PlanStore.ScheduledTask claim) {
         // Under a fifth of the proportional estimate warrants a follow-up, even for partial claims.
         long estimate = claim.task.minutes * 60_000L * claim.progress / 100;
-        return claim.submittedAt - claim.startedAt < estimate / 5;
+        return claim.focusedMs(claim.submittedAt) < estimate / 5;
     }
 
     static ClaimDecision parse(JSONObject data, PlanStore.ScheduledTask claim) throws JSONException {
@@ -84,9 +88,16 @@ final class ClaimDecision {
         return new ClaimDecision(status, percent, reason, question);
     }
 
+    static boolean isLearning(PlanStore.ScheduledTask claim) {
+        return isReading(claim) || (claim.task.category + " " + claim.task.title)
+                .toLowerCase(java.util.Locale.ROOT)
+                .matches("(?s).*\\b(study|studying|learn|learning|lecture|lectures|revision|course|tutorial)\\b.*");
+    }
+
     static boolean isReading(PlanStore.ScheduledTask claim) {
         String category = claim.task.category.toLowerCase(java.util.Locale.ROOT);
-        return category.contains("read") || category.contains("book");
+        return category.contains("read") || category.contains("book")
+                || claim.task.title.toLowerCase(java.util.Locale.ROOT).matches("^(read|reading)\\b.*");
     }
 
     private static String field(JSONObject data, String key, int limit) throws JSONException {

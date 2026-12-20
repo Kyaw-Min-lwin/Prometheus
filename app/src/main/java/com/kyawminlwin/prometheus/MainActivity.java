@@ -181,6 +181,16 @@ public class MainActivity extends Activity {
         queue.removeAllViews();
         PlanStore store = new PlanStore(wallet);
         List<PlanStore.ScheduledTask> tasks = store.tasksFor(displayedDay.toString());
+        try (android.database.Cursor active=wallet.getReadableDatabase().rawQuery(
+                "SELECT id,scheduled_date,title FROM plan_tasks WHERE started_at IS NOT NULL "
+                +"AND submitted_at IS NULL AND scheduled_date<>?",new String[]{displayedDay.toString()})) {
+            if(active.moveToFirst()){
+                String id=active.getString(0), day=active.getString(1);
+                action(focus,"Open unfinished session · "+day+"\n"+active.getString(2),
+                        () -> startActivity(new Intent(this,PlanActivity.class).putExtra("day",day)
+                                .putExtra("focus",id)),false);
+            }
+        }
         PlanStore.ScheduledTask first = null;
         int submitted = 0;
         for (PlanStore.ScheduledTask item : tasks) {
@@ -194,7 +204,7 @@ public class MainActivity extends Activity {
         caption.setTypeface(Typeface.MONOSPACE);
         caption.setTextColor(0xffffb77c);
         caption.setTextSize(13);
-        caption.setText(day + (current == null ? "" : (current.startedAt == null ? "   /   UP NEXT" : "   /   ACTIVE")
+        caption.setText(day + (current == null ? "" : (current.startedAt == null ? "   /   UP NEXT" : current.paused() ? "   /   PAUSED" : "   /   ACTIVE")
                 + "   ·   " + current.task.minutes + " MIN"));
         focus.addView(caption);
         TextView title = new TextView(this);
@@ -215,6 +225,8 @@ public class MainActivity extends Activity {
             }, true);
         }
         set(R.id.open_plan, tasks.isEmpty() ? "Daily plan   ›" : "Daily plan    " + submitted + "/" + tasks.size() + " submitted   ›");
+        action(queue,"Week & deadlines  ›", () -> startActivity(new Intent(this,WeekActivity.class)
+                .putExtra("day",displayedDay.toString())),false);
         action(tasks.isEmpty() ? focus : queue, "Plan with me  →", () -> startActivity(
                 new Intent(this, AssistantActivity.class).putExtra("plan_mode", true)
                         .putExtra("plan_date", displayedDay.toString())), tasks.isEmpty());

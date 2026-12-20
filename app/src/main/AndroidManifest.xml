@@ -31,6 +31,7 @@
         <activity android:name=".ProjectsScreen" android:exported="false" />
         <activity android:name=".MoreActivity" android:exported="false" />
         <activity android:name=".SkillsActivity" android:exported="false" />
+        <activity android:name=".WeekActivity" android:exported="false" />
         <activity android:name=".AssistantActivity" android:windowSoftInputMode="adjustResize" android:exported="false" />
         <activity
             android:name=".MainActivity"

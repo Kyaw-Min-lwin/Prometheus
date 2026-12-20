@@ -15,6 +15,14 @@ final class PlanStore {
         this.database = database;
     }
 
+    // Lazily upgrade existing installations, including unfinished sessions.
+    private SQLiteDatabase withFocus() {
+        SQLiteDatabase db = database.getWritableDatabase();
+        db.execSQL("CREATE TABLE IF NOT EXISTS focus_ledger(task_id TEXT PRIMARY KEY NOT NULL, "
+                + "pause_at INTEGER, excluded_ms INTEGER NOT NULL DEFAULT 0, changed_at INTEGER NOT NULL)");
+        return db;
+    }
+
     static void createTables(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE daily_plans (plan_date TEXT PRIMARY KEY NOT NULL, "
                 + "available_minutes INTEGER NOT NULL)");
@@ -69,10 +77,10 @@ final class PlanStore {
 
     List<ScheduledTask> tasksFor(String date) {
         List<ScheduledTask> tasks = new ArrayList<>();
-        try (Cursor rows = database.getReadableDatabase().rawQuery(
+        try (Cursor rows = withFocus().rawQuery(
                 "SELECT id, title, description, category, minutes, max_points, max_xp, outcome, "
-                        + "verification, allow_partial, started_at, submitted_at, progress, evidence, source, revision "
-                        + "FROM plan_tasks WHERE scheduled_date = ? ORDER BY position, id",
+                        + "verification, allow_partial, started_at, submitted_at, progress, evidence, source, revision, f.pause_at, f.excluded_ms "
+                        + "FROM plan_tasks LEFT JOIN focus_ledger f ON f.task_id=plan_tasks.id WHERE scheduled_date = ? ORDER BY position, id",
                 new String[] {date})) {
             while (rows.moveToNext()) {
                 DailyPlan.Task task = new DailyPlan.Task(rows.getString(0), rows.getString(1),
@@ -80,7 +88,8 @@ final class PlanStore {
                         rows.getInt(6), rows.getString(7), rows.getString(8), rows.getInt(9) != 0);
                 tasks.add(new ScheduledTask(task, rows.isNull(10) ? null : rows.getLong(10),
                         rows.isNull(11) ? null : rows.getLong(11), rows.getInt(12), rows.getString(13),
-                        rows.getString(14), rows.getInt(15)));
+                        rows.getString(14), rows.getInt(15), rows.isNull(16) ? null : rows.getLong(16),
+                        rows.getLong(17)));
             }
         }
         return tasks;
@@ -95,28 +104,77 @@ final class PlanStore {
                 new String[] {id}) == 1;
     }
 
+    boolean pause(String id, long now) {
+        SQLiteDatabase db = withFocus();
+        db.beginTransaction();
+        try {
+            db.execSQL("INSERT OR IGNORE INTO focus_ledger(task_id, changed_at) "
+                    + "SELECT id, started_at FROM plan_tasks WHERE id=? AND started_at IS NOT NULL "
+                    + "AND submitted_at IS NULL", new Object[]{id});
+            ContentValues values = new ContentValues();
+            values.put("pause_at", now);
+            values.put("changed_at", now);
+            if (db.update("focus_ledger", values, "task_id=? AND pause_at IS NULL AND changed_at<=? "
+                    + "AND EXISTS (SELECT 1 FROM plan_tasks WHERE id=task_id AND started_at IS NOT NULL "
+                    + "AND submitted_at IS NULL)", new String[]{id, Long.toString(now)}) != 1) return false;
+            db.setTransactionSuccessful();
+            return true;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    boolean resume(String id, long now) {
+        try (SQLiteStatement stmt = withFocus().compileStatement(
+                "UPDATE focus_ledger SET excluded_ms = excluded_ms + (? - pause_at), "
+                + "pause_at = NULL, changed_at = ? WHERE task_id = ? AND pause_at <= ?")) {
+            stmt.bindLong(1, now);
+            stmt.bindLong(2, now);
+            stmt.bindString(3, id);
+            stmt.bindLong(4, now);
+            return stmt.executeUpdateDelete() == 1;
+        }
+    }
+
     boolean move(String id, String date) {
-        ContentValues values = new ContentValues();
-        values.put("scheduled_date", date);
-        return database.getWritableDatabase().update("plan_tasks", values,
-                "id = ? AND started_at IS NULL", new String[] {id}) == 1;
+        SQLiteDatabase db=database.getWritableDatabase();
+        WeekStore calendar=new WeekStore(db);
+        db.beginTransaction();
+        try (SQLiteStatement stmt=db.compileStatement("UPDATE plan_tasks SET scheduled_date=?, revision=revision+1 "
+                +"WHERE id=? AND started_at IS NULL AND submitted_at IS NULL")) {
+            stmt.bindString(1,date);
+            stmt.bindString(2,id);
+            if(stmt.executeUpdateDelete()!=1 || !calendar.fits(date)) return false;
+            db.setTransactionSuccessful();
+            return true;
+        } finally { db.endTransaction(); }
     }
 
     boolean submit(String id, int progress, String evidence, long now) {
+        return submit(id, progress, evidence, "", now);
+    }
+
+    boolean submit(String id, int progress, String evidence, String source, long now) {
+        if (source.length() > DailyPlan.MAX_EVIDENCE) return false;
         String note = evidence.trim();
         if (progress < 1 || progress > 100 || note.isEmpty() || note.length() > DailyPlan.MAX_EVIDENCE) {
             return false;
         }
-        SQLiteDatabase db = database.getWritableDatabase();
+        SQLiteDatabase db = withFocus();
         try (SQLiteStatement update = db.compileStatement(
-                "UPDATE plan_tasks SET submitted_at = MAX(started_at, ?), progress = ?, evidence = ? "
+                "UPDATE plan_tasks SET submitted_at = ?, progress = ?, evidence = ?, source = ? "
                         + "WHERE id = ? AND started_at IS NOT NULL AND submitted_at IS NULL "
-                        + "AND (? = 100 OR allow_partial = 1)")) {
+                        + "AND (? = 100 OR allow_partial = 1) AND started_at <= ? "
+                        + "AND NOT EXISTS (SELECT 1 FROM focus_ledger WHERE task_id = plan_tasks.id "
+                        + "AND (pause_at IS NOT NULL OR changed_at > ?))")) {
             update.bindLong(1, now);
             update.bindLong(2, progress);
             update.bindString(3, note);
-            update.bindString(4, id);
-            update.bindLong(5, progress);
+            update.bindString(4, source.trim());
+            update.bindString(5, id);
+            update.bindLong(6, progress);
+            update.bindLong(7, now);
+            update.bindLong(8, now);
             return update.executeUpdateDelete() == 1;
         }
     }
@@ -124,8 +182,17 @@ final class PlanStore {
     boolean discardSession(String id) {
         ContentValues values = new ContentValues();
         values.putNull("started_at");
-        return database.getWritableDatabase().update("plan_tasks", values,
-                "id = ? AND started_at IS NOT NULL AND submitted_at IS NULL", new String[] {id}) == 1;
+        SQLiteDatabase db = withFocus();
+        db.beginTransaction();
+        try {
+            if (db.update("plan_tasks", values, "id = ? AND started_at IS NOT NULL "
+                    + "AND submitted_at IS NULL", new String[]{id}) != 1) return false;
+            db.delete("focus_ledger", "task_id=?", new String[]{id});
+            db.setTransactionSuccessful();
+            return true;
+        } finally {
+            db.endTransaction();
+        }
     }
 
     static final class ScheduledTask {
@@ -136,9 +203,26 @@ final class PlanStore {
         final String evidence;
         final String source;
         final int revision;
+        final Long pauseAt;
+        final long excludedMs;
+
+        boolean paused() { return pauseAt != null; }
+
+        long focusedMs(long now) {
+            if (startedAt == null) return 0L;
+            long end = submittedAt != null ? submittedAt : pauseAt != null ? pauseAt : now;
+            return Math.max(0L, end - startedAt - excludedMs);
+        }
 
         ScheduledTask(DailyPlan.Task task, Long startedAt, Long submittedAt, int progress,
                 String evidence, String source, int revision) {
+            this(task, startedAt, submittedAt, progress, evidence, source, revision, null, 0);
+        }
+
+        private ScheduledTask(DailyPlan.Task task, Long startedAt, Long submittedAt, int progress,
+                String evidence, String source, int revision, Long pauseAt, long excludedMs) {
+            this.pauseAt = pauseAt;
+            this.excludedMs = excludedMs;
             this.task = task;
             this.startedAt = startedAt;
             this.submittedAt = submittedAt;

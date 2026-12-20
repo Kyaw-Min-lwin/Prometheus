@@ -32,6 +32,16 @@ public final class AssistantActivity extends Activity {
     private Button draftPlan;
     private String date;
     private boolean planning;
+    private long project;
+    private int study;
+    private String threadKey;
+    private CheckBox projectContext, studyContext, scheduleContext, registryContext, learningContext;
+    private boolean hasPlan() {
+        return !new PlanStore(UnlockStore.get(this)).tasksFor(date).isEmpty();
+    }
+    private void planLabel() {
+        draftPlan.setText(hasPlan() ? "Edit plan" : "Draft plan");
+    }
     private Button clear;
     private SharedPreferences data;
 
@@ -43,6 +53,7 @@ public final class AssistantActivity extends Activity {
         String question;
         String chat;
         DailyPlan proposal;
+        PlanActions changes;
         boolean invalid;
 
         void deliver() {
@@ -75,6 +86,10 @@ public final class AssistantActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        project = getIntent().getLongExtra("project_id",0);
+        study = getIntent().getIntExtra("study_id",-1);
+        if (study>=Atlas.NAMES.length || project>0) study=-1;
+        threadKey = Continuity.thread(project,study);
         planning = getIntent().getBooleanExtra("plan_mode", false);
         date = getIntent().getStringExtra("plan_date");
         if (date == null) {
@@ -163,6 +178,11 @@ public final class AssistantActivity extends Activity {
         row.addView(view, new LinearLayout.LayoutParams(0, -2, 1));
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (draftPlan!=null) planLabel();
+    }
+
     private void render() {
         column.removeAllViews();
         memories.clear();
@@ -170,7 +190,11 @@ public final class AssistantActivity extends Activity {
         header.setBackgroundColor(ENAMEL);
         header.setPadding(dp(18), dp(8), dp(12), dp(8));
         LinearLayout info = stack();
-        TextView title = text(planning ? "Plan" : "Chat", 34, CREAM);
+        TextView title = text(project>0 ? Continuity.project(this,project).split("\n")[0] :
+                study>=0 ? Atlas.NAMES[study] : planning ? "Plan" : "Chat",
+                project>0 || study>=0 ? 23 : 34, CREAM);
+        title.setMaxLines(2);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setTypeface(Typeface.SERIF);
         info.addView(title);
         TextView model = text(ReviewEngine.selected(this).label + " · Preview before sending", 12, DIM);
@@ -186,6 +210,7 @@ public final class AssistantActivity extends Activity {
         sources = chip("Context", v -> chooseSources());
         draftPlan = chip("Draft plan", v -> preview(true));
         draftPlan.setTextColor(COPPER);
+        planLabel();
         weighted(controls, day);
         weighted(controls, sources);
         weighted(controls, draftPlan);
@@ -199,6 +224,11 @@ public final class AssistantActivity extends Activity {
         for (String line : data.getString("notes", "").split("\n")) {
             if (!line.trim().isEmpty()) choice(line.trim());
         }
+        if(project>0) { projectContext=choice("This project and recent verified work"); projectContext.setChecked(true); }
+        if(study>=0) { studyContext=choice("This skill and study checkpoint"); studyContext.setChecked(true); }
+        scheduleContext=choice("Week, timetable and deadlines");
+        registryContext=choice("Project registry and honours");
+        learningContext=choice("Recent study checkpoints and ranks");
         choice("Selected day’s task titles and reported progress");
         updateSources();
 
@@ -207,7 +237,7 @@ public final class AssistantActivity extends Activity {
         messages.setPadding(dp(16), dp(8), dp(16), dp(12));
         thread.addView(messages);
         column.addView(thread, new LinearLayout.LayoutParams(-1, 0, 1));
-        history = data.getString("chat", "");
+        history = data.getString(threadKey, "");
         drawThread();
 
         HorizontalScrollView strip = new HorizontalScrollView(this);
@@ -215,6 +245,8 @@ public final class AssistantActivity extends Activity {
         LinearLayout actions = row();
         actions.setPadding(dp(12), dp(6), dp(12), dp(6));
         actions.addView(chip("What’s next?", v -> suggest("What should I focus on next?")));
+        actions.addView(chip("Week", v -> { if(send.isEnabled()) startActivity(
+                new android.content.Intent(this,WeekActivity.class).putExtra("day",date)); }));
         actions.addView(chip("Replan", v -> replan()));
         actions.addView(chip("My shift moved up", v -> suggest("My shift moved up. Help me prioritise the remaining tasks.")));
         actions.addView(chip("Edit profile", v -> { if (send.isEnabled()) edit(); }));
@@ -223,7 +255,7 @@ public final class AssistantActivity extends Activity {
                 .setMessage("Your plans, profile and memories will stay on this device.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Clear", (d, i) -> {
-                    data.edit().remove("chat").apply();
+                    data.edit().remove(threadKey).apply();
                     history = "";
                     drawThread();
                 }).show());
@@ -263,6 +295,7 @@ public final class AssistantActivity extends Activity {
         new android.app.DatePickerDialog(this, (picker, y, m, n) -> {
             date = LocalDate.of(y, m + 1, n).toString();
             day.setText(dayLabel());
+            planLabel();
             if (history.isEmpty()) drawThread();
         }, d.getYear(), d.getMonthValue() - 1, d.getDayOfMonth()).show();
     }
@@ -297,6 +330,7 @@ public final class AssistantActivity extends Activity {
                         .setNegativeButton("Cancel", null)
                         .setPositiveButton("Move task", (dialog, i) -> {
                             boolean moved = plans.move(movable.get(index).task.id, next);
+                            planLabel();
                             Toast.makeText(this, moved ? "Moved to " + next : "Task unavailable", Toast.LENGTH_LONG).show();
                         }).show())
                 .setNegativeButton("Cancel", null).show();
@@ -436,10 +470,7 @@ public final class AssistantActivity extends Activity {
     private void preview(boolean drafting) {
         String question = message.getText().toString().trim();
         String history = this.history;
-        if (drafting && !new PlanStore(UnlockStore.get(this)).tasksFor(date).isEmpty()) {
-            Toast.makeText(this, "This day already has tasks. Tap Replan or choose another date above.", Toast.LENGTH_LONG).show();
-            return;
-        }
+        boolean editing = drafting && hasPlan();
         if (question.isEmpty() && (!drafting || history.trim().isEmpty())) {
             message.setError("Enter a message");
             return;
@@ -464,7 +495,15 @@ public final class AssistantActivity extends Activity {
                 prompt.append(item.task.title).append(" · ").append(item.progress).append("%\n");
             }
         }
-        if (drafting || planning) {
+        if(project>0 && projectContext.isChecked()) prompt.append(Continuity.project(this,project)).append('\n');
+        if(study>=0 && studyContext.isChecked()) prompt.append(Continuity.summary(this,study)).append('\n');
+        if(scheduleContext.isChecked()) prompt.append(WeekStore.summary(this,date)).append('\n');
+        if(registryContext.isChecked()) prompt.append(ProjectHistory.summary(this)).append('\n');
+        if(learningContext.isChecked()) prompt.append(Continuity.recent(this)).append('\n');
+        if (editing) {
+            prompt.append("Propose changes for ").append(date).append("\n")
+                    .append(PlanActions.context(this,date)).append('\n');
+        } else if (drafting || planning) {
             prompt.append(drafting ? "Draft a plan for " : "Discuss priorities for ").append(date).append('\n');
         }
         prompt.append("\nRecent conversation\n").append(history).append("\nCurrent message\n").append(question);
@@ -476,8 +515,16 @@ public final class AssistantActivity extends Activity {
                     attach(request);
                     new Thread(() -> {
                         try {
-                            String reply = AssistantClient.ask(engine, model, key.read(), prompt.toString(), drafting);
-                            if (drafting) {
+                            String reply = AssistantClient.ask(engine, model, key.read(), prompt.toString(), drafting, editing);
+                            if (editing) {
+                                try {
+                                    request.changes = PlanActions.parse(reply,date);
+                                    reply = "Proposed changes (awaiting confirmation)\n" + request.changes.describe();
+                                } catch (Exception malformed) {
+                                    request.invalid=true;
+                                    return;
+                                }
+                            } else if (drafting) {
                                 try {
                                     request.proposal = PlannerDraft.parse(reply, date);
                                     reply = PlannerDraft.describe(request.proposal);
@@ -503,7 +550,7 @@ public final class AssistantActivity extends Activity {
     private void finishReply(PendingReply request) {
         String question = request.question;
         String chat = request.chat;
-        pending = request.proposal == null ? null : request;
+        pending = request.proposal == null && request.changes == null ? null : request;
         if (isFinishing() || isDestroyed()) {
             return;
         }
@@ -523,15 +570,41 @@ public final class AssistantActivity extends Activity {
             return;
         }
         String recent = chat.substring(Math.max(0, chat.length() - 16000));
-        data.edit().putString("chat", recent).apply();
+        data.edit().putString(threadKey, recent).apply();
         history = recent;
         drawThread();
         if (message.getText().toString().trim().equals(question)) {
             message.setText("");
         }
-        if (request.proposal != null) {
+        if (request.changes != null) {
+            confirmChanges(request.changes);
+        } else if (request.proposal != null) {
             confirmPlan(request.proposal);
         }
+    }
+
+    private void decision(String result) {
+        pending=null;
+        String log=history+"\nPrometheus\n"+result+"\n";
+        history=log.substring(Math.max(0,log.length()-16000));
+        data.edit().putString(threadKey,history).apply();
+        drawThread();
+        planLabel();
+    }
+
+    private void confirmChanges(PlanActions changes) {
+        new AlertDialog.Builder(this).setTitle("Review changes · "+date)
+                .setMessage(changes.describe())
+                .setOnCancelListener(d -> decision("No changes applied."))
+                .setNegativeButton("Keep plan",(d,w)->decision("No changes applied."))
+                .setPositiveButton("Apply changes",(d,w)->{
+                    try { changes.apply(this); }
+                    catch(RuntimeException stale) {
+                        decision("Plan unchanged. Check available time and task status, then request a fresh proposal.");
+                        return;
+                    }
+                    decision("Changes saved for "+date+".");
+                }).show();
     }
 
     private void confirmPlan(DailyPlan plan) {
@@ -562,11 +635,12 @@ public final class AssistantActivity extends Activity {
                 }).show();
     }
 
-    private void choice(String text) {
+    private CheckBox choice(String text) {
         CheckBox box = new CheckBox(this);
         box.setText(text);
         memories.add(box);
         box.setOnCheckedChangeListener((v, checked) -> updateSources());
+        return box;
     }
 
     private EditText input(String hint, int limit) {

@@ -86,6 +86,28 @@ public final class ViaductTest {
         }
     }
 
+    @Test public void checkpointKeepsLearningThreadSeparateFromProjectsAndGeneralChat() {
+        Continuity.save(context,27,"Washers","Last two lectures");
+        assertTrue(Continuity.recent(context).contains("Washers"));
+        assertTrue(Continuity.summary(context,27).contains("Last two lectures"));
+        String study=Continuity.thread(0,27);
+        String project=Continuity.thread(27,-1);
+        assertTrue(!study.equals(project));
+        assertEquals("chat",Continuity.thread(0,-1));
+        context.getSharedPreferences("assistant",0).edit()
+                .putString(study,"You\nWashers").putString(project,"You\nPrism").apply();
+        launch(AssistantActivity.class,new Intent(context,AssistantActivity.class).putExtra("study_id",27),a->{
+            View root=a.findViewById(android.R.id.content);
+            assertNotNull(label(root,"Washers"));
+            assertTrue(label(root,"Prism")==null);
+        });
+        launch(AssistantActivity.class,new Intent(context,AssistantActivity.class).putExtra("project_id",27L),a->{
+            View root=a.findViewById(android.R.id.content);
+            assertNotNull(label(root,"Prism"));
+            assertTrue(label(root,"Washers")==null);
+        });
+    }
+
     @Test public void todayOpensProjectsTab() {
         launch(MainActivity.class, new Intent(context, MainActivity.class), activity -> {
             View root = activity.findViewById(android.R.id.content);

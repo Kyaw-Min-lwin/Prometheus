@@ -308,6 +308,14 @@ public final class SkillsActivity extends Activity {
         if (skill < 42) {
             highlight(exam);
         }
+        if (skill < 42) {
+            text(page, "Study checkpoint", 22, PAPER).setTypeface(Typeface.SERIF);
+            text(page, Continuity.summary(this,skill), 15, MUTED);
+            action(page, "Edit checkpoint", () -> Continuity.edit(this,skill,this::refresh));
+            action(page, "Continue in Chat  ›", () -> startActivity(new Intent(this,AssistantActivity.class)
+                    .putExtra("study_id",skill).putExtra("draft","Help me resume "+Atlas.NAMES[skill]+
+                            ". Ask one short recall question before the next step.")));
+        }
         if (Atlas.NEEDS[skill].length > 0) {
             text(page, "Foundations", 22, PAPER);
             for (int id : Atlas.NEEDS[skill]) {

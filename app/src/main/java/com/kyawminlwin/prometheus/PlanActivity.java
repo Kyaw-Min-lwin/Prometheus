@@ -184,11 +184,22 @@ public final class PlanActivity extends Activity {
                                 (dialog, which) -> RecordsActivity.linkTask(this, task.id))
                         .setPositiveButton(android.R.string.ok, null).show());
         if (item.submittedAt != null) {
+            label("Focus time  ·  " + duration(item.focusedMs(item.submittedAt))
+                    + "    /    Breaks  ·  " + duration(item.excludedMs));
             renderReview(item);
             label(getString(R.string.submitted_evidence, item.evidence));
         } else if (item.startedAt != null) {
             label(getString(R.string.task_started, time(item.startedAt)));
-            button(content, getString(R.string.submit_claim), () -> submit(item));
+            clock(item);
+            button(content, item.paused() ? "Resume focus" : "Pause focus", () -> {
+                long now = System.currentTimeMillis();
+                boolean changed = item.paused() ? store.resume(task.id, now) : store.pause(task.id, now);
+                if (!changed) notice("Check the device time and current session before trying again.");
+                render();
+            });
+            if (item.paused()) {
+                label("Breaks are excluded from verification. Resume before submitting or discard this session to start another task.");
+            } else button(content, getString(R.string.submit_claim), () -> submit(item));
             button(content, getString(R.string.discard_session), () -> new AlertDialog.Builder(this)
                     .setMessage(R.string.discard_session_confirmation)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -206,10 +217,35 @@ public final class PlanActivity extends Activity {
             button(content, getString(R.string.reschedule_task), () -> pickDate(date -> {
                 if (store.move(task.id, date.toString())) {
                     selectedDate = date;
-                }
+                } else notice("Check for a time conflict or a full day.");
                 render();
             }));
         }
+    }
+
+    private String duration(long ms) {
+        return String.format(java.util.Locale.UK, "%02d:%02d:%02d",
+                ms / 3600000, ms / 60000 % 60, ms / 1000 % 60);
+    }
+
+    private void clock(PlanStore.ScheduledTask item) {
+        TextView time = new TextView(this);
+        time.setTextColor(0xffffb77c);
+        time.setTextSize(20);
+        time.setTypeface(android.graphics.Typeface.MONOSPACE);
+        content.addView(time);
+        Runnable tick = new Runnable() {
+            @Override public void run() {
+                time.setText((item.paused() ? "Paused   " : "Focus   ")
+                        + duration(item.focusedMs(System.currentTimeMillis())));
+                if (!item.paused() && time.isAttachedToWindow()) time.postDelayed(this, 1000);
+            }
+        };
+        time.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            public void onViewAttachedToWindow(View v) { v.removeCallbacks(tick); v.post(tick); }
+            public void onViewDetachedFromWindow(View v) { v.removeCallbacks(tick); }
+        });
+        if (time.isAttachedToWindow()) time.post(tick);
     }
 
     private void chooseSkills(String taskId, int[] current) {
@@ -327,8 +363,18 @@ public final class PlanActivity extends Activity {
         progress.setInputType(InputType.TYPE_CLASS_NUMBER);
         progress.setHint(R.string.progress_hint);
         progress.setText(Integer.toString(claim.progress));
+        LinearLayout fields = claim.task.partial ? dialogContent(notes, source, progress) : dialogContent(notes, source);
+        ReviewStore.Result result = reviews.latest(claim);
+        if (result != null && result.question != null && !result.question.isEmpty()) {
+            TextView followUp = new TextView(this);
+            followUp.setText(result.question);
+            followUp.setTextColor(0xffffb77c);
+            fields.addView(followUp, 0);
+        }
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(fields);
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.add_evidence)
-                .setView(claim.task.partial ? dialogContent(notes, source, progress) : dialogContent(notes, source))
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.save_evidence, null).create();
         dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -510,8 +556,21 @@ public final class PlanActivity extends Activity {
         progress.setInputType(InputType.TYPE_CLASS_NUMBER);
         progress.setHint(R.string.progress_hint);
         progress.setText(R.string.full_progress_value);
+        EditText source = field(R.string.source_excerpt_hint, 2);
+        source.setFilters(new InputFilter[]{new InputFilter.LengthFilter(DailyPlan.MAX_EVIDENCE)});
+        source.setHint(ClaimDecision.isReading(item) ? "Paste a relevant passage from the reading"
+                : "Supporting excerpt, output or worked example (optional)");
+        LinearLayout fields = item.task.partial ? dialogContent(evidence, source, progress) : dialogContent(evidence, source);
+        TextView prompt = new TextView(this);
+        prompt.setText(ClaimDecision.isLearning(item)
+                ? "Explain one concept in your own words. How would you apply it to a new example?"
+                : item.task.verification);
+        prompt.setTextColor(0xffffb77c);
+        fields.addView(prompt, 0);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(fields);
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.submit_claim)
-                .setView(item.task.partial ? dialogContent(evidence, progress) : dialogContent(evidence))
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.submit_for_verification, null).create();
         dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -529,7 +588,7 @@ public final class PlanActivity extends Activity {
                     String note = evidence.getText().toString().trim();
                     if (note.isEmpty()) {
                         evidence.setError(getString(R.string.missing_evidence));
-                    } else if (store.submit(item.task.id, percent, note, System.currentTimeMillis())) {
+                    } else if (store.submit(item.task.id, percent, note, source.getText().toString(), System.currentTimeMillis())) {
                         dialog.dismiss();
                         render();
                     } else {
