@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.util.Locale;
 
 final class WeekStats {
-    int tasks,submitted,gym,nights,logged,food,discipline,kcal,hoursDays,sleepPoints;
+    int visits,tasks,submitted,gym,nights,logged,food,discipline,kcal,hoursDays,sleepPoints;
     double hours,volume;
     final LocalDate start,end;
     WeekStats(Context c,LocalDate start,LocalDate end){
@@ -14,6 +14,15 @@ final class WeekStats {
         SharedPreferences habits=c.getSharedPreferences("personal_logs",0);
         SharedPreferences calories=c.getSharedPreferences("calories",0);
         SharedPreferences training=c.getSharedPreferences("training19",0);
+        java.util.Set<LocalDate> attended=new java.util.HashSet<>();
+        org.json.JSONArray checkins=Training.rows(c.getSharedPreferences("gym",0),"log");
+        for(int i=0;i<checkins.length();i++){
+            org.json.JSONObject row=checkins.optJSONObject(i);
+            if(row==null || row.optLong("time")<=0)continue;
+            LocalDate day=java.time.Instant.ofEpochMilli(row.optLong("time")).atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+            if(!day.isBefore(start)&&!day.isAfter(end))attended.add(day);
+        }
+        visits=attended.size();
         for(LocalDate day=start;!day.isAfter(end);day=day.plusDays(1)){
             String date=day.toString();
             if(habits.contains("night."+date)){nights++;sleepPoints+=habits.getInt("night."+date,0);}
@@ -21,8 +30,9 @@ final class WeekStats {
             if(habits.contains("score."+date)){logged++;discipline+=habits.getInt("score."+date,0);}
             if(calories.contains(date)){food++;kcal+=calories.getInt(date,0);}
             org.json.JSONArray rows=Training.rows(training,date);
-            if(rows.length()>0){gym++;volume+=Training.volume(rows);}
+            if(rows.length()>0){attended.add(day);volume+=Training.volume(rows);}
         }
+        gym=attended.size();
         try(Cursor r=UnlockStore.get(c).getReadableDatabase().rawQuery(
             "SELECT COUNT(*),COUNT(submitted_at) FROM plan_tasks WHERE scheduled_date BETWEEN ? AND ?",
             new String[]{start.toString(),end.toString()})){
@@ -34,7 +44,7 @@ final class WeekStats {
     }
     String summary(){
         return start+" – "+end+"\nTasks submitted · "+submitted+"/"+tasks+
-            "\nTraining · "+gym+" days · "+Math.round(volume)+" kg lifted"+
+            "\nTraining · "+gym+" days ("+visits+" checked in) · "+Math.round(volume)+" kg lifted"+
             "\nSleep · "+avg(hours,hoursDays," h")+"\nSleep score · "+avg(sleepPoints,nights,"/40")+
             "\nDiscipline · "+avg(discipline,logged,"%")+"\nCalories · "+avg(kcal,food," kcal");
     }

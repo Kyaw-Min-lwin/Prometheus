@@ -126,6 +126,7 @@ final class SkillExam {
                 JSONObject result = verdict(raw, nonce);
                 String feedback = result.getString("feedback");
                 if (!result.getBoolean("correct")) {
+                    if (settled || rank!=SkillStore.rank(activity,skill) || due!=SkillStore.due(activity,skill) || !today.equals(LocalDate.now())) return;
                     Recall.record(activity,skill,false,System.currentTimeMillis());
                     refresh.run();
                     notice("Try again\n\n" + feedback);

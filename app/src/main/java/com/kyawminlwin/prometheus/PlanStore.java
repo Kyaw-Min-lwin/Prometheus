@@ -147,6 +147,7 @@ final class PlanStore {
             stmt.bindString(1,date);
             stmt.bindString(2,id);
             if(stmt.executeUpdateDelete()!=1 || !calendar.fits(date)) return false;
+            db.execSQL("UPDATE week_events SET day=? WHERE id=? AND kind=0",new Object[]{date,id});
             db.setTransactionSuccessful();
             return true;
         } finally { db.endTransaction(); }

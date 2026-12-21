@@ -17,13 +17,14 @@ final class CharacterSheet {
 
     static void show(Activity host, long xp) {
         SharedPreferences prefs = host.getSharedPreferences("character", Activity.MODE_PRIVATE);
+        Recall.Snapshot snapshot=new Recall.Snapshot(host);
         List<String> titles = new ArrayList<>();
         titles.add("Unlicensed Operator");
-        if (SkillStore.rank(host, 0) >= 6) titles.add("It Worked on My Machine");
-        if (SkillStore.rank(host, 24) >= 8) titles.add("The Last Known Value of x");
-        if (SkillStore.rank(host, 41) >= 4) titles.add("Wanted in Several Eigenstates");
-        if (SkillStore.rank(host, 7) >= 5) titles.add("God and I Both Remember");
-        if (SkillStore.rank(host, 43) >= 3) titles.add("Snooze Button Deserter");
+        if (snapshot.grade[0] >= 6) titles.add("It Worked on My Machine");
+        if (snapshot.grade[24] >= 8) titles.add("The Last Known Value of x");
+        if (snapshot.grade[41] >= 4) titles.add("Wanted in Several Eigenstates");
+        if (snapshot.grade[7] >= 5) titles.add("God and I Both Remember");
+        if (snapshot.grade[43] >= 3) titles.add("Snooze Button Deserter");
         if (xp >= 1000) titles.add("The Grind Has Filed a Complaint");
         if (xp >= 5000) titles.add("Final Boss of the Quiet Carriage");
 
@@ -55,22 +56,9 @@ final class CharacterSheet {
                 .setNegativeButton(android.R.string.cancel, null).show());
 
         long now = System.currentTimeMillis();
-        long today = LocalDate.now().toEpochDay();
-        int candidate = -1;
-        boolean promotion = false;
-        for (int i = 0; i < Atlas.NAMES.length; i++) {
-            long due = SkillStore.due(host, i);
-            if (due > 0 && due <= now) {
-                candidate = i;
-                promotion = true;
-                break;
-            }
-            long last = SkillStore.last(host, i);
-            if (candidate < 0 && last > 0 && now - last >= TimeUnit.DAYS.toMillis(21)
-                    && today - prefs.getLong("last_prompt", -30) >= 3) {
-                candidate = i;
-            }
-        }
+
+        int candidate=snapshot.first(now);
+        boolean promotion=candidate>=0 && snapshot.due[candidate]>0 && snapshot.due[candidate]<=now;
         Button recall = host.findViewById(R.id.recall_skill);
         recall.setVisibility(candidate < 0 ? View.GONE : View.VISIBLE);
         if (candidate < 0) return;
@@ -78,7 +66,7 @@ final class CharacterSheet {
         String prompt = (promotion ? "Retention check due · " : "Quick refresher · ") + Atlas.NAMES[skill];
         recall.setText(prompt);
         recall.setOnClickListener(v -> {
-            prefs.edit().putLong("last_prompt", today).apply();
+
             recall.setVisibility(View.GONE);
             SkillExam.open(host, skill, () -> show(host, xp));
         });
