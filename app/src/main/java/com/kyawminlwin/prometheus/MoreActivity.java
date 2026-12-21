@@ -70,6 +70,15 @@ public final class MoreActivity extends MainActivity {
         heading.setTextSize(23);
         heading.setPadding(0,px(24),0,px(8));
         settings.addView(heading,settings.indexOfChild(findViewById(R.id.nav_records)));
+        int index=settings.indexOfChild(heading)+1;
+        for(Class<?> screen:new Class<?>[]{ModelsActivity.class,SyncActivity.class}){
+            Button row=new Button(this);
+            row.setText(screen==ModelsActivity.class?"AI & models   ›":"Prometheus Sync   ›");
+            row.setAllCaps(false);
+            settings.addView(row,index++,new LinearLayout.LayoutParams(-1,-2));
+            style(row,false);
+            row.setOnClickListener(v->startActivity(new android.content.Intent(this,screen)));
+        }
         TextView time = findViewById(R.id.allowance_remaining);
         time.setTextColor(COPPER);
         time.setTypeface(Typeface.MONOSPACE);

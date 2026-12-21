@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 
 enum ReviewEngine {
     GEMINI("Gemini", GeminiVerifier.MODEL),
-    OPEN_AI("OpenAI", "gpt-4.1-mini");
+    OPEN_AI("OpenAI", "gpt-6-luna");
 
     final String label;
     private final String defaultModel;
@@ -21,6 +21,18 @@ enum ReviewEngine {
 
     static ReviewEngine selected(Context context) {
         return OPEN_AI.name().equals(settings(context).getString("provider", "")) ? OPEN_AI : GEMINI;
+    }
+
+    static ReviewEngine chat(Context c) {
+        return valueOf(settings(c).getString("chat_provider",selected(c).name()));
+    }
+
+    String chatModel(Context c) {
+        return settings(c).getString(name()+"_chat",model(c));
+    }
+
+    void selectChat(Context c,String id) {
+        settings(c).edit().putString("chat_provider",name()).putString(name()+"_chat",id).apply();
     }
 
     String model(Context context) {
@@ -43,6 +55,7 @@ enum ReviewEngine {
     }
 
     void select(Context context, String model) {
+        if (!settings(context).contains("chat_provider")) chat(context).selectChat(context,chat(context).chatModel(context));
         settings(context).edit().putString(name() + "_model", model).putString("provider", name()).apply();
     }
 

@@ -31,11 +31,12 @@ public class MainActivity extends Activity {
     private UnlockStore wallet;
     private AccessStore access;
 
+    private long synced;
     private boolean displayedConnection;
     private LocalDate displayedDay;
     private final Runnable checkStatus = new Runnable() {
         @Override public void run() {
-            if (displayedConnection != BlockingService.isConnected() || !LocalDate.now().equals(displayedDay)) {
+            if (synced != DriveSync.changed || displayedConnection != BlockingService.isConnected() || !LocalDate.now().equals(displayedDay)) {
                 showStatus();
             }
             findViewById(R.id.service_status).postDelayed(this, 1000);
@@ -100,6 +101,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!(this instanceof MoreActivity) && DriveSync.enabled(this)) DriveSync.schedule(this,false);
         BlockingService.configurationChanged();
         showStatus();
         findViewById(R.id.service_status).postDelayed(checkStatus, 1000);
@@ -119,6 +121,7 @@ public class MainActivity extends Activity {
     private void showStatus() {
         AccessStore.State state = access.state(LocalDate.now());
         boolean connected = BlockingService.isConnected();
+        synced=DriveSync.changed;
         displayedConnection = connected;
         displayedDay = LocalDate.now();
         set(R.id.service_status, getString(!state.configured ? R.string.access_setup_status

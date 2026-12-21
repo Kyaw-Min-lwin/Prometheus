@@ -197,7 +197,7 @@ public final class AssistantActivity extends Activity {
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setTypeface(Typeface.SERIF);
         info.addView(title);
-        TextView model = text(ReviewEngine.selected(this).label + " · Preview before sending", 12, DIM);
+        TextView model = text(ReviewEngine.chat(this).label + " · Preview before sending", 12, DIM);
         info.addView(model);
         weighted(header, info);
         header.addView(new Telegraph(), dp(112), dp(66));
@@ -475,13 +475,13 @@ public final class AssistantActivity extends Activity {
             message.setError("Enter a message");
             return;
         }
-        ReviewEngine engine = ReviewEngine.selected(this);
+        ReviewEngine engine = ReviewEngine.chat(this);
         ProviderKey key = new ProviderKey(this, engine);
         if (!key.configured()) {
-            message.setError("Configure " + engine.label + " in the daily plan screen first.");
+            message.setError("Configure " + engine.label + " in More → AI & models first.");
             return;
         }
-        String model = engine.model(this);
+        String model = engine.chatModel(this);
         StringBuilder prompt = new StringBuilder("Selected context\n");
         for (CheckBox box : memories) {
             if (box.isChecked()) {

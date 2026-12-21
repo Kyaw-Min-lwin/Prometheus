@@ -1,0 +1,85 @@
+package com.kyawminlwin.prometheus;
+
+import static org.junit.Assert.*;
+import android.content.Context;
+import java.time.LocalDate;
+import java.util.*;
+import org.json.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+import org.robolectric.util.ReflectionHelpers;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=33)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+public class Sync175Test {
+    Context c;
+    UnlockStore wallet;
+    String day=LocalDate.now().toString();
+    @Before public void start(){
+        c=RuntimeEnvironment.getApplication();
+        wallet=new UnlockStore(c,null);
+        ReflectionHelpers.setStaticField(UnlockStore.class,"instance",wallet);
+    }
+    @After public void end(){
+        wallet.close();ReflectionHelpers.setStaticField(UnlockStore.class,"instance",null);
+    }
+    JSONObject add()throws Exception{
+        return new JSONObject().put("op","add").put("title","Optics").put("category","Physics")
+            .put("estimatedMinutes",25).put("description","Trace rays").put("expectedOutcome","Diagram")
+            .put("verificationMethod","Explain the angles");
+    }
+    JSONObject batch(int seq,JSONObject action)throws Exception{
+        return new JSONObject().put("seq",seq).put("id","revision"+seq)
+          .put("days",new JSONArray().put(new JSONObject().put("date",day).put("actions",new JSONArray().put(action))))
+          .put("events",new JSONArray());
+    }
+    JSONObject event()throws Exception{
+        return new JSONObject().put("minute",600).put("duration",45).put("date",day).put("title","Class")
+                .put("kind",1).put("step",7).put("count",3);
+    }
+    @Test public void duplicateOfflineDeliveryAndConflictingChange()throws Exception{
+        JSONObject b=batch(1,add()); b.getJSONArray("events").put(event());
+        DriveSync.apply(c,b,false); DriveSync.apply(c,b,false);
+        assertEquals(1,new WeekStore(c).day(LocalDate.now().plusWeeks(2)).size());
+        PlanStore plans=new PlanStore(wallet);
+        assertEquals(1,plans.tasksFor(day).size());
+        PlanStore.ScheduledTask item=plans.tasksFor(day).get(0);
+        JSONObject edit=new JSONObject().put("op","edit").put("id",item.task.id).put("revision",item.revision)
+            .put("title","Optics").put("minutes",25).put("newMinutes",35).put("description","Trace two rays");
+        DriveSync.apply(c,batch(2,edit),false);
+        assertEquals(35,plans.tasksFor(day).get(0).task.minutes);
+        assertThrows(IllegalStateException.class,()->DriveSync.apply(c,batch(3,edit),false));
+        assertTrue(plans.start(item.task.id,100));
+        edit.put("minutes",35).put("revision",item.revision+1);
+        assertThrows(IllegalStateException.class,()->DriveSync.apply(c,batch(3,edit),false));
+        DriveSync.apply(c,batch(3,edit),true);
+        assertEquals(3,DriveSync.status(c).getInt("lastSeq"));
+        assertEquals(0,wallet.read().xp);
+    }
+    @Test public void rollbackAndPrivacy()throws Exception{
+        JSONObject b=batch(1,add()); b.getJSONArray("events").put(event()).put(event());
+        assertThrows(IllegalArgumentException.class,()->DriveSync.apply(c,b,false));
+        assertTrue(new WeekStore(c).day(LocalDate.now()).isEmpty());
+        assertThrows(JSONException.class,()->DriveSync.apply(c,batch(1,add().put("maxXp",99)),false));
+        assertThrows(JSONException.class,()->DriveSync.apply(c,batch(2,add()),false));
+        assertFalse(DriveSync.status(c).has("skills"));
+        DriveSync.prefs(c).edit().putBoolean("extras",true).apply();
+        assertEquals(46,DriveSync.status(c).getJSONArray("skills").length());
+    }
+    @Test public void settingsAndModelLists()throws Exception{
+        ReviewEngine.OPEN_AI.selectChat(c,"gpt-6-luna");
+        ReviewEngine.GEMINI.select(c,"gemini-test");
+        assertEquals(ReviewEngine.OPEN_AI,ReviewEngine.chat(c));
+        assertEquals(ReviewEngine.GEMINI,ReviewEngine.selected(c));
+        assertTrue(ModelsActivity.retiring("gpt-4.1-mini"));
+        Map<String,String> m=new TreeMap<>();
+        ModelsActivity.collect(new JSONObject("{models:[{name:'models/gemini-test',supportedGenerationMethods:['generateContent']},{name:'embed'}]}"),true,m);
+        ModelsActivity.collect(new JSONObject("{data:[{id:'gpt-test'},{id:'gpt-realtime'},{id:'embed'}]}"),false,m);
+        assertEquals(2,m.size());
+        Robolectric.buildActivity(ModelsActivity.class).setup().pause().stop().destroy();
+        Robolectric.buildActivity(SyncActivity.class).setup().pause().stop().destroy();
+    }
+}

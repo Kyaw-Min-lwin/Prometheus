@@ -28,6 +28,9 @@
         android:allowBackup="false"
         android:label="@string/app_name"
         android:theme="@style/Viaduct">
+        <activity android:name=".ModelsActivity" android:exported="false" />
+        <activity android:name=".SyncActivity" android:exported="false" />
+        <service android:name=".SyncJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
         <activity android:name=".ProjectsScreen" android:exported="false" />
         <activity android:name=".MoreActivity" android:exported="false" />
         <activity android:name=".SkillsActivity" android:exported="false" />
