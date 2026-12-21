@@ -7,15 +7,15 @@ final class ReminderSchedule {
     private ReminderSchedule() {}
 
     static ZonedDateTime water(ZonedDateTime now, int minute, int start, int end, long last) {
-        ZonedDateTime earliest=now;
-        if(last>0 && last<=now.toInstant().toEpochMilli()) {
-            ZonedDateTime limit=java.time.Instant.ofEpochMilli(last).atZone(now.getZone()).plusHours(3).minusNanos(1);
-            if(limit.isAfter(now)) earliest=limit;
-        }
-        ZonedDateTime best=nextDaily(earliest,minute,start,end);
+        ZonedDateTime best=nextDaily(now,minute,start,end);
         for(int i=1;i<4 && minute+i*180<1440;i++) {
-            ZonedDateTime slot=nextDaily(earliest,minute+i*180,start,end);
+            ZonedDateTime slot=nextDaily(now,minute+i*180,start,end);
             if(slot.isBefore(best)) best=slot;
+        }
+        // A late alarm should shift the next slot by its delay, not skip a full three hours.
+        if(last>0 && last<=now.toInstant().toEpochMilli()){
+            ZonedDateTime limit=java.time.Instant.ofEpochMilli(last).atZone(now.getZone()).plusHours(3);
+            if(limit.isAfter(best))best=afterQuiet(limit,start,end);
         }
         return best;
     }

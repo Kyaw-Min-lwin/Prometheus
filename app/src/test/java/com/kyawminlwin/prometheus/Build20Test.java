@@ -27,6 +27,11 @@ public class Build20Test {
         wallet.close();ReflectionHelpers.setStaticField(UnlockStore.class,"instance",null);
     }
 
+    @Test public void delayedWaterPreservesCadence(){
+        java.time.ZonedDateTime now=java.time.ZonedDateTime.parse("2026-12-21T11:02:03Z");
+        assertEquals(now.plusHours(3),ReminderSchedule.water(now,660,1320,420,now.toInstant().toEpochMilli()));
+        assertEquals(now.plusHours(3),ReminderSchedule.water(now.plusMinutes(5),660,1320,420,now.toInstant().toEpochMilli()));
+    }
     @Test public void localMoveKeepsBothDatesInStep(){
         WeekStore week=new WeekStore(c);
         LocalDate tomorrow=LocalDate.now().plusDays(1);
@@ -100,6 +105,10 @@ public class Build20Test {
             hub.report(0);assertPanel(a,w,h);
             hub.report(1);assertPanel(a,w,h);
             new CalorieLog(a).show();assertPanel(a,w,h);
+            try {
+                c.getSharedPreferences("training19",0).edit().putString(day,new JSONArray()
+                    .put(Training.set("Long exercise name for checking wrapping at large text size",3,8,25)).toString()).commit();
+            }catch(JSONException e){throw new AssertionError(e);}
             new Training(a).show();assertPanel(a,w,h);
         }
         measure(MainActivity.class,w,h);

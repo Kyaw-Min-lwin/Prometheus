@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
         boolean gymToday = new PlanStore(wallet).tasksFor(displayedDay.toString()).stream()
                 .anyMatch(item -> GYM.matcher(item.task.category).find() || GYM.matcher(item.task.title).find());
         findViewById(R.id.open_gym).setVisibility(gymToday ? View.VISIBLE : View.GONE);
-        findViewById(R.id.open_reminders).setVisibility(View.VISIBLE);
+        findViewById(R.id.open_reminders).setVisibility(gymToday ? View.VISIBLE : View.GONE);
         set(R.id.allowance_remaining, getString(R.string.access_daily, time(state.clockBehind ? 0 : state.buffer)));
         String session = state.pkg == null ? getString(R.string.access_no_session)
                 : getString(state.paidSession ? R.string.access_paid_session : R.string.access_buffer_session,

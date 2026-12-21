@@ -70,6 +70,14 @@ public final class ReminderReceiver extends BroadcastReceiver {
             next=ReminderSchedule.water(ZonedDateTime.now(),preferences.getInt(kind.timeKey(),kind.defaultMinute),
                 preferences.getInt(QUIET_START,DEFAULT_START),preferences.getInt(QUIET_END,DEFAULT_END),
                 preferences.getLong("lastWater",0));
+        if(kind==Kind.WATER){
+            long snooze=preferences.getLong(dueKey(kind,SNOOZED),0L);
+            if(snooze>System.currentTimeMillis()){
+                ZonedDateTime resume=java.time.Instant.ofEpochMilli(snooze).atZone(next.getZone()).plusHours(3);
+                if(next.isBefore(resume))next=ReminderSchedule.afterQuiet(resume,
+                    preferences.getInt(QUIET_START,DEFAULT_START),preferences.getInt(QUIET_END,DEFAULT_END));
+            }
+        }
         schedule(context, kind, DAILY, next);
     }
 
@@ -120,6 +128,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
         if (SNOOZE.equals(action)) {
             context.getSystemService(NotificationManager.class).cancel(kind.ordinal());
             schedule(context, kind, SNOOZED, ReminderSchedule.afterQuiet(now.plusMinutes(kind==Kind.WATER?60:10), start, end));
+            if(kind==Kind.WATER)reschedule(context,kind);
             return;
         }
         if (!DAILY.equals(action) && !SNOOZED.equals(action)) {
