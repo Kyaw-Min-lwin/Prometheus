@@ -157,11 +157,27 @@ public final class ReminderReceiver extends BroadcastReceiver {
         }
         createChannel(context);
         Class<?> target = kind == Kind.TASKS ? PlanActivity.class : ReminderActivity.class;
-        PendingIntent open = PendingIntent.getActivity(context, kind.ordinal(), new Intent(context, target),
+        Intent destination=new Intent(context,target);
+        String message=context.getString(kind.message);
+        if(kind==Kind.TASKS && settings(context).getBoolean("personal19",false)){
+            int review=new Recall.Snapshot(context).first(System.currentTimeMillis());
+            String task=null;
+            for(PlanStore.ScheduledTask t:new PlanStore(UnlockStore.get(context)).tasksFor(java.time.LocalDate.now().toString())){
+                if(t.submittedAt!=null)continue;
+                if(task==null)task="Next up · "+t.task.title;
+                if(t.startedAt!=null){task=(t.paused()?"Resume · ":"In progress · ")+t.task.title;break;}
+            }
+            if(task!=null)message=task+(review>=0?" · Recall due in "+Atlas.NAMES[review]:"");
+            else if(review>=0){
+                message="Ready for recall · "+Atlas.NAMES[review];
+                destination=new Intent(context,SkillsActivity.class).putExtra("skill",review);
+            }else return;
+        }
+        PendingIntent open = PendingIntent.getActivity(context, kind.ordinal(), destination,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification notification = new Notification.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_dialog_info).setAutoCancel(true)
-                .setContentTitle(context.getString(kind.title)).setContentText(context.getString(kind.message))
+                .setContentTitle(context.getString(kind.title)).setContentText(message).setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setContentIntent(open).addAction(new Notification.Action.Builder(null,
                         kind==Kind.WATER?"Snooze 1 hour":context.getString(R.string.snooze_reminder), action(context, kind, SNOOZE, 0)).build())
                 .build();

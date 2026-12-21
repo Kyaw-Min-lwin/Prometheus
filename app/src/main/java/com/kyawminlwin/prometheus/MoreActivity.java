@@ -71,6 +71,12 @@ public final class MoreActivity extends MainActivity {
         heading.setPadding(0,px(24),0,px(8));
         settings.addView(heading,settings.indexOfChild(findViewById(R.id.nav_records)));
         int index=settings.indexOfChild(heading)+1;
+        Button progress=new Button(this);
+        progress.setText("Character & weekly reports   ›");
+        progress.setAllCaps(false);
+        settings.addView(progress,index++,new LinearLayout.LayoutParams(-1,-2));
+        style(progress,false);
+        progress.setOnClickListener(v->new ProgressHub(this).home());
         Button calories=new Button(this);
         calories.setText("Calories · 30-day log   ›");
         calories.setAllCaps(false);

@@ -85,10 +85,12 @@ public final class SkillsActivity extends Activity {
         refresh();
     }
 
+    private Recall.Snapshot snapshot;
     private void refresh() {
         if (isFinishing() || isDestroyed()) {
             return;
         }
+        snapshot=new Recall.Snapshot(this);
         page.removeAllViews();
         if (skill < 0) {
             catalogue();
@@ -128,9 +130,9 @@ public final class SkillsActivity extends Activity {
             long now = System.currentTimeMillis();
             for (int i = 0; i < Atlas.NAMES.length; i++) {
                 int id = i;
-                long due = SkillStore.due(this, id);
-                long last = SkillStore.last(this, id);
-                if (due > 0 ? now >= due : last > 0 && now - last >= TimeUnit.DAYS.toMillis(21)) {
+                long due = snapshot.due[id];
+                long last = snapshot.review[id];
+                if (snapshot.ready(id,now)) {
                     action(page, Atlas.NAMES[id] + "  ·  " + reminder(id), () -> open(id));
                     ready++;
                 }
@@ -194,7 +196,7 @@ public final class SkillsActivity extends Activity {
             if (!Atlas.NAMES[i].toLowerCase(Locale.ROOT).contains(term)) continue;
             int destination = i;
             int rank = effectiveRank(i);
-            int xp = SkillStore.xp(this, i);
+            int xp = snapshot.xp[i];
             LinearLayout panel = card(results);
             panel.setOnClickListener(view -> open(destination));
             panel.setFocusable(true);
@@ -218,7 +220,7 @@ public final class SkillsActivity extends Activity {
     }
 
     private int effectiveRank(int id) {
-        int earned = SkillStore.rank(this, id);
+        int earned = snapshot.grade[id];
         return id == 43 ? HabitLog.disciplineRank(this, earned) : earned;
     }
 
@@ -231,14 +233,15 @@ public final class SkillsActivity extends Activity {
 
     private String reminder(int id) {
         long now = System.currentTimeMillis();
-        long due = SkillStore.due(this, id);
+        long due = snapshot.due[id];
+        if (snapshot.review[id]>0 && snapshot.review[id]<=now && (due==0||due>now)) return "Recall due";
         if (due > 0) {
             return now >= due ? "Retention check ready" :
                     "Retention check from " + DateFormat.getDateTimeInstance(
                             DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(due));
         }
-        long last = SkillStore.last(this, id);
-        return last > 0 && now - last >= TimeUnit.DAYS.toMillis(21) ? "Ready for a refresher" : "";
+        long last = snapshot.review[id];
+        return last>0 ? "Recall · "+DateFormat.getDateInstance().format(new Date(last)) : "";
     }
 
     private void open(int id) {
@@ -252,6 +255,7 @@ public final class SkillsActivity extends Activity {
         int xp = SkillStore.xp(this, skill);
         text(page, Atlas.NAMES[skill], 32, PAPER).setTypeface(Typeface.SERIF);
         LinearLayout panel = card(page);
+        panel.addView(new RankSeal(this,rank));
         text(panel, badge(rank, xp), 32, COPPER).setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         if (rank < earned) {
             text(panel, "Earned " + Atlas.RANKS[earned] + " · rebuild consistency to recover", 15, MUTED);
@@ -316,22 +320,14 @@ public final class SkillsActivity extends Activity {
                     .putExtra("study_id",skill).putExtra("draft","Help me resume "+Atlas.NAMES[skill]+
                             ". Ask one short recall question before the next step.")));
         }
-        if (Atlas.NEEDS[skill].length > 0) {
-            text(page, "Foundations", 22, PAPER);
-            for (int id : Atlas.NEEDS[skill]) {
-                action(page, Atlas.NAMES[id] + "  ›", () -> open(id));
-            }
-        }
-        int branches = 0;
-        for (int i = 0; i < Atlas.NEEDS.length; i++) {
-            int id = i;
-            for (int foundation : Atlas.NEEDS[i]) {
-                if (foundation == skill) {
-                    if (branches++ == 0) text(page, "Branches into", 22, PAPER);
-                    action(page, Atlas.NAMES[id] + "  ›", () -> open(id));
-                }
-            }
-        }
+        text(page,"Skill map",22,PAPER);
+        text(page,"Foundations above · branches below. Tap a connected skill to explore.",15,MUTED);
+        HorizontalScrollView graph=new HorizontalScrollView(this);
+        graph.setFillViewport(true);
+        graph.addView(SkillRoute.branches(this,skill,snapshot.grade,id->{
+            if(id==skill)scroll.smoothScrollTo(0,0);else open(id);
+        }));
+        page.addView(graph);
         text(page, "Final challenge", 22, COPPER);
         text(page, Atlas.CAPSTONES[skill], 17, PAPER);
     }

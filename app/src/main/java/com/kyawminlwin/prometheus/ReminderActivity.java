@@ -52,6 +52,11 @@ public final class ReminderActivity extends Activity {
         TextView info = new TextView(this);
         info.setText(getString(R.string.reminder_timing_note)+"\nWater · up to four reminders, three hours apart from your chosen first time. Snooze for one hour.");
         content.addView(info);
+        CheckBox personal=new CheckBox(this);
+        personal.setText("Personalise task reminders with your next task or due skill on this device");
+        personal.setChecked(settings.getBoolean("personal19",false));
+        personal.setOnCheckedChangeListener((v,on)->settings.edit().putBoolean("personal19",on).apply());
+        content.addView(personal);
         if (!getSystemService(NotificationManager.class).areNotificationsEnabled()) {
             button(getString(R.string.enable_notifications), this::enableNotifications);
         }

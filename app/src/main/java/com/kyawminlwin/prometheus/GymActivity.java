@@ -75,6 +75,10 @@ public final class GymActivity extends Activity {
         scroll.addView(layout);
         setContentView(scroll);
 
+        Button training=new Button(this);
+        training.setText("Log exercises & training history");
+        training.setOnClickListener(v->new Training(this).show());
+        layout.addView(training);
         Button anchor = new Button(this);
         anchor.setText(R.string.set_gym_location);
         anchor.setAllCaps(false);

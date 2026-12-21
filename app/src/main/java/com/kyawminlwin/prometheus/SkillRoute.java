@@ -67,6 +67,30 @@ final class SkillRoute extends LinearLayout {
         return map;
     }
 
+    static SkillRoute branches(Context c,int focus,int[] grades,IntConsumer open){
+        java.util.List<Integer> ids=new java.util.ArrayList<>();
+        for(int parent:Atlas.NEEDS[focus])ids.add(parent);
+        int center=ids.size();
+        ids.add(focus);
+        for(int i=0;i<Atlas.NEEDS.length;i++)
+            for(int parent:Atlas.NEEDS[i])if(parent==focus)ids.add(i);
+        int[][] lines=new int[ids.size()-1][2];
+        for(int j=0;j<lines.length;j++)lines[j]=j<center?new int[]{j,center}:new int[]{center,j+1};
+        SkillRoute map=new SkillRoute(c,lines,-1);
+        for(int j=0;j<ids.size();j++){
+            int id=ids.get(j);
+            String label=Atlas.NAMES[id]+" · "+Atlas.RANKS[grades[id]];
+            TextView item=map.node(label,15,()->open.accept(id));
+            item.setContentDescription((j<center?"Foundation ":j==center?"Current skill, show ranks ":"Branch ")+label);
+            map.style(item,j==center?COPPER:MINT,j==center,false);
+        }
+        if(center>0)map.row(java.util.stream.IntStream.range(0,center).toArray());
+        map.row(center);
+        if(center+1<ids.size())map.row(java.util.stream.IntStream.range(center+1,ids.size()).toArray());
+        map.setMinimumWidth(map.dp(Math.max(290,145*Math.max(center,ids.size()-center-1))));
+        return map;
+    }
+
     static SkillRoute research(Context c, IntConsumer open) {
         // The final junction represents the project, not a fictitious 47th skill.
         SkillRoute map = new SkillRoute(c, new int[][]{

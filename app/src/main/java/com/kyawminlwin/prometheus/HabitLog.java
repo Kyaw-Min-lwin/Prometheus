@@ -187,7 +187,7 @@ final class HabitLog {
             for (int i = 0; i < 3; i++) {
                 editor.putString("target." + shift.isChecked() + "." + i, value(i));
             }
-            editor.putInt("night." + date, score);
+            editor.putInt("night." + date, score).putFloat("hours."+date,(float)slept);
             entry = (shift.isChecked() ? "Late shift" : "Standard") + " · " + value(3) + "–" + value(4)
                     + " · " + slept + " h\nGoal " + value(0) + "–" + value(1) + " · " + target
                     + " h · " + score + "/40";
