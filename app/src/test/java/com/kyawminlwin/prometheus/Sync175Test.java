@@ -69,6 +69,28 @@ public class Sync175Test {
         DriveSync.prefs(c).edit().putBoolean("extras",true).apply();
         assertEquals(46,DriveSync.status(c).getJSONArray("skills").length());
     }
+    @Test public void fileRoundTripAfterUnavailableInbox()throws Exception{
+        java.io.File folder=c.getCacheDir();
+        java.io.File inbox=new java.io.File(folder,"missing-"+UUID.randomUUID()+".json");
+        java.io.File status=java.io.File.createTempFile("status",".json",folder);
+        DriveSync.prefs(c).edit().putString("in",android.net.Uri.fromFile(inbox).toString())
+            .putString("out",android.net.Uri.fromFile(status).toString()).putBoolean("enabled",true).commit();
+        assertFalse(DriveSync.sync(c));
+        assertEquals(0,DriveSync.last(DriveSync.db(c)));
+        JSONObject message=new JSONObject().put("schema",1).put("batches",new JSONArray().put(batch(1,add())));
+        try(java.io.FileOutputStream out=new java.io.FileOutputStream(inbox)){
+            out.write(message.toString().getBytes("UTF-8"));
+        }
+        assertTrue(DriveSync.sync(c));
+        assertTrue(DriveSync.sync(c));
+        try(java.io.FileInputStream in=new java.io.FileInputStream(status)){
+            JSONObject report=new JSONObject(DriveSync.read(in));
+            assertEquals(1,report.getInt("lastSeq"));
+            assertEquals(1,report.getJSONArray("tasks").length());
+            assertFalse(report.getJSONArray("tasks").getJSONObject(0).has("evidence"));
+        }
+    }
+
     @Test public void settingsAndModelLists()throws Exception{
         ReviewEngine.OPEN_AI.selectChat(c,"gpt-6-luna");
         ReviewEngine.GEMINI.select(c,"gemini-test");

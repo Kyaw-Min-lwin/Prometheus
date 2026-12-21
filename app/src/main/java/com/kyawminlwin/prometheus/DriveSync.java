@@ -127,7 +127,10 @@ final class DriveSync {
         ContentResolver files=c.getContentResolver();
         try{
             JSONObject inbox;
-            try(InputStream in=files.openInputStream(Uri.parse(p.getString("in","")))){
+            String output=p.getString("out","");
+            String input=p.getString("in","");
+            require(!input.equals(output));
+            try(InputStream in=files.openInputStream(Uri.parse(input))){
                 inbox=new JSONObject(read(in));
             }
             fields(inbox,"schema batches");require(number(inbox,"schema")==1);
@@ -136,7 +139,7 @@ final class DriveSync {
             int applied=0;
             for(int i=0;i<batches.length();i++){
                 JSONObject b=batches.getJSONObject(i);
-                if(!enabled(c))return true;
+                if(!enabled(c)||!input.equals(p.getString("in","")))return true;
                 long before=last(db(c));
                 try{apply(c,b,false);}
                 catch(Exception invalid){
@@ -148,9 +151,9 @@ final class DriveSync {
                 if(last(db(c))>before)applied++;
             }
             if(conflict.isEmpty())p.edit().remove("pending").remove("conflict").apply();
-            if(!enabled(c))return true;
+            if(!enabled(c)||!output.equals(p.getString("out","")))return true;
             byte[] data=status(c).put("conflict",conflict).toString().getBytes(StandardCharsets.UTF_8);
-            try(OutputStream out=files.openOutputStream(Uri.parse(p.getString("out","")),"wt")){
+            try(OutputStream out=files.openOutputStream(Uri.parse(output),"wt")){
                 if(out==null)throw new IOException();
                 out.write(data);
             }

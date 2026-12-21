@@ -92,7 +92,7 @@ public final class SyncActivity extends Activity {
         render();
     }
     void release(String k){
-        try{getContentResolver().releasePersistableUriPermission(Uri.parse(p.getString(k,"")),k.equals("in")?1:3);}
+        try{getContentResolver().releasePersistableUriPermission(Uri.parse(p.getString(k,"")),k.equals("in") ? Intent.FLAG_GRANT_READ_URI_PERMISSION : (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION));}
         catch(SecurityException ignored){}
         p.edit().remove(k).apply();
     }
@@ -108,7 +108,7 @@ public final class SyncActivity extends Activity {
         String k=request==1?"in":"out",name=request==1?"plan_inbox.json":"app_status.json";
         try(Cursor cursor=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
             if(cursor==null||!cursor.moveToFirst()||!name.equals(cursor.getString(0)))throw new SecurityException();
-            getContentResolver().takePersistableUriPermission(uri,request==1?1:3);
+            getContentResolver().takePersistableUriPermission(uri,request==1 ? Intent.FLAG_GRANT_READ_URI_PERMISSION : (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
             if(p.contains(k)&&!uri.toString().equals(p.getString(k,"")))release(k);
             p.edit().putString(k,uri.toString()).apply();
             render();
