@@ -106,6 +106,10 @@ public final class SkillsActivity extends Activity {
         TextView title = text(top, browsing ? "All skills" : "Skills", 34, PAPER);
         title.setTypeface(Typeface.SERIF);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        if(Folio.narrow(this)){
+            top.setOrientation(LinearLayout.VERTICAL);
+            title.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
+        }
         action(top, browsing ? "Skill map" : "All skills  ›", () -> {
             browsing = !browsing;
             scroll.scrollTo(0, 0);
@@ -130,8 +134,6 @@ public final class SkillsActivity extends Activity {
             long now = System.currentTimeMillis();
             for (int i = 0; i < Atlas.NAMES.length; i++) {
                 int id = i;
-                long due = snapshot.due[id];
-                long last = snapshot.review[id];
                 if (snapshot.ready(id,now)) {
                     action(page, Atlas.NAMES[id] + "  ·  " + reminder(id), () -> open(id));
                     ready++;
@@ -321,13 +323,14 @@ public final class SkillsActivity extends Activity {
                             ". Ask one short recall question before the next step.")));
         }
         text(page,"Skill map",22,PAPER);
-        text(page,"Foundations above · branches below. Tap a connected skill to explore.",15,MUTED);
+        text(page,"Foundations above · branches below. Swipe across or tap a skill.",15,MUTED);
         HorizontalScrollView graph=new HorizontalScrollView(this);
         graph.setFillViewport(true);
         graph.addView(SkillRoute.branches(this,skill,snapshot.grade,id->{
             if(id==skill)scroll.smoothScrollTo(0,0);else open(id);
         }));
         page.addView(graph);
+        graph.post(()->graph.scrollTo(Math.max(0,(graph.getChildAt(0).getWidth()-graph.getWidth())/2),0));
         text(page, "Final challenge", 22, COPPER);
         text(page, Atlas.CAPSTONES[skill], 17, PAPER);
     }
@@ -384,6 +387,7 @@ public final class SkillsActivity extends Activity {
     private Button action(LinearLayout parent, String title, Runnable run) {
         Button button = new Button(this);
         button.setAllCaps(false);
+        button.setSingleLine(false);
         button.setText(title);
         button.setTextColor(PAPER);
         button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff26453e));

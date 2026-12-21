@@ -30,9 +30,17 @@ final class CalorieLog {
             int value=data.getInt(date.toString(),-1);
             rows[i+1]=(i==0?"Today":date.toString())+"    "+(value<0?"＋ Log":value+" kcal · "+Math.round(100.0*value/goal)+"%");
         }
-        new AlertDialog.Builder(activity).setTitle(summary(data,today))
-            .setItems(rows,(d,i)->edit(i==0?"goal":today.minusDays(i-1).toString()))
-            .setNegativeButton("Close",null).show();
+        Folio panel=new Folio(activity,"Calories");
+        Folio.section(panel.body,"LAST 30 DAYS");
+        int[] values=new int[30];
+        for(int i=0;i<30;i++)values[29-i]=data.getInt(today.minusDays(i).toString(),-1);
+        panel.chart(values,goal,summary(data,today)+"\nGoal line · "+goal+" kcal  /  Today at right");
+        panel.action(rows[0],()->edit("goal"));
+        for(int i=0;i<30;i++){
+            String key=today.minusDays(i).toString();
+            panel.action(rows[i+1],()->edit(key));
+        }
+        panel.show();
     }
     void edit(String key){
         boolean goal=key.equals("goal");

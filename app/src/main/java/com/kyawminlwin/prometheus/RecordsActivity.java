@@ -40,7 +40,7 @@ public final class RecordsActivity extends Activity {
         content = column();
         ScrollView viewport = scroll(content);
         viewport.setFitsSystemWindows(true);
-        setContentView(viewport);
+        viewport.setBackgroundColor(Folio.INK);setContentView(viewport);
     }
 
     @Override
@@ -57,6 +57,7 @@ public final class RecordsActivity extends Activity {
 
     private void render() {
         content.removeAllViews();
+        Folio.title(content,"Records");
         LinearLayout switcher = new LinearLayout(this);
         content.addView(switcher);
         Button skills = button(switcher, R.string.records_skills, () -> show(true));
@@ -307,7 +308,11 @@ public final class RecordsActivity extends Activity {
         button.setText(text);
         button.setAllCaps(false);
         button.setOnClickListener(view -> action.run());
-        box.addView(button);
+        Folio.control(button);
+        if(box.getOrientation()==LinearLayout.HORIZONTAL){
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
+            lp.setMargins(0,0,ViaductNav.dp(this,4),0);box.addView(button,lp);
+        }else box.addView(button);
         return button;
     }
 
@@ -315,14 +320,14 @@ public final class RecordsActivity extends Activity {
         if (!text.isEmpty()) {
             TextView label = new TextView(this);
             label.setText(text);
-            box.addView(label);
+            Folio.copy(label);box.addView(label);
         }
     }
 
     private void heading(String text) {
         TextView view = new TextView(this);
         view.setTextAppearance(android.R.style.TextAppearance_Material_Title);
-        view.setText(text);
+        view.setTextColor(Folio.COPPER);view.setPadding(0,ViaductNav.dp(this,18),0,0);view.setText(text);
         content.addView(view);
     }
 }

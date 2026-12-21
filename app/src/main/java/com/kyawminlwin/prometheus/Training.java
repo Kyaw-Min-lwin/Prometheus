@@ -48,17 +48,34 @@ final class Training {
                     }).show());
             }
         }
-        new AlertDialog.Builder(a).setTitle("Training · last 30 days")
-            .setItems(labels.toArray(new String[0]),(d,i)->actions.get(i).run()).setNegativeButton("Close",null).show();
+        Folio panel=new Folio(a,"Training");
+        panel.action(labels.get(0),actions.get(0));
+        panel.action(labels.get(1),actions.get(1));
+        Folio.section(panel.body,"LAST 30 DAYS");
+        int[] volume=new int[30];long total=0;
+        for(int i=0;i<30;i++){
+            JSONArray day=rows(p,today.minusDays(i).toString());
+            int kg=(int)Math.round(volume(day));
+            volume[29-i]=day.length()==0?-1:kg;
+            total+=kg;
+        }
+        if(labels.size()>2)panel.chart(volume,0,total+" kg lifted · today at right");
+        else panel.label("Add an exercise to start tracking sets and training volume.");
+        for(int i=2;i<labels.size();i++)panel.action(labels.get(i),actions.get(i));
+        panel.show();
     }
     void add(){
         LinearLayout form=new LinearLayout(a);form.setOrientation(LinearLayout.VERTICAL);
+        int gap=ViaductNav.dp(a,16);form.setPadding(gap,0,gap,gap);
         EditText[] fields=new EditText[4];
         String[] titles={"Exercise","Sets","Reps per set","Load in kg · 0 for bodyweight"};
         for(int i=0;i<4;i++){
             EditText field=new EditText(a);fields[i]=field;field.setHint(titles[i]);
             if(i>0)field.setInputType(i==3?8194:2);
-            form.addView(field);
+            TextView label=new TextView(a);label.setText(titles[i]);label.setId(android.view.View.generateViewId());
+            field.setId(android.view.View.generateViewId());label.setLabelFor(field.getId());
+            field.setHint(null);field.setMinimumHeight(ViaductNav.dp(a,48));
+            form.addView(label);form.addView(field,-1,-2);
         }
         ScrollView scroll=new ScrollView(a);scroll.addView(form);
         AlertDialog dialog=new AlertDialog.Builder(a).setTitle("Log exercise").setView(scroll)

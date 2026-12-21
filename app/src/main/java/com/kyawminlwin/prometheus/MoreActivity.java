@@ -22,7 +22,7 @@ public final class MoreActivity extends MainActivity {
         title.setPadding(px(18),px(18),px(18),px(54));
         title.setTextColor(PAPER);
         title.setLineSpacing(px(3),1);
-        title.setTextSize(21);
+        title.setTextSize(Folio.narrow(this)?18:21);
         title.setMinHeight(px(148));
         title.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         TextView wallet = findViewById(R.id.wallet_balances);
@@ -32,7 +32,7 @@ public final class MoreActivity extends MainActivity {
         int[] ids = {R.id.piano_log,R.id.discipline_log,R.id.sleep_log,R.id.fitness_log};
         int position = panel.indexOfChild(findViewById(ids[0]));
         int columns = getResources().getConfiguration().screenWidthDp >=
-                350 * Math.max(1f,getResources().getConfiguration().fontScale) ? 2 : 1;
+                380 * Math.max(1f,getResources().getConfiguration().fontScale) ? 2 : 1;
         LinearLayout line = null;
         for (int i=0; i<ids.length; i++) {
             Button tile = findViewById(ids[i]);
@@ -72,17 +72,21 @@ public final class MoreActivity extends MainActivity {
         settings.addView(heading,settings.indexOfChild(findViewById(R.id.nav_records)));
         int index=settings.indexOfChild(heading)+1;
         Button progress=new Button(this);
-        progress.setText("Character & weekly reports   ›");
+        progress.setText("Progress & weekly reports");
         progress.setAllCaps(false);
         settings.addView(progress,index++,new LinearLayout.LayoutParams(-1,-2));
         style(progress,false);
         progress.setOnClickListener(v->new ProgressHub(this).home());
         Button calories=new Button(this);
-        calories.setText("Calories · 30-day log   ›");
+        calories.setText("Calories · 30-day log");
         calories.setAllCaps(false);
         settings.addView(calories,index++,new LinearLayout.LayoutParams(-1,-2));
         style(calories,false);
         calories.setOnClickListener(v->new CalorieLog(this).show());
+        for(Button entry:new Button[]{progress,calories}){
+            Glyph arrow=new Glyph(4);arrow.setBounds(0,0,px(16),px(16));
+            entry.setCompoundDrawablesRelative(null,null,arrow,null);entry.setCompoundDrawablePadding(px(8));
+        }
         for(Class<?> screen:new Class<?>[]{ModelsActivity.class,SyncActivity.class}){
             Button row=new Button(this);
             row.setText(screen==ModelsActivity.class?"AI & models   ›":"Prometheus Sync   ›");
@@ -124,6 +128,7 @@ public final class MoreActivity extends MainActivity {
                 new int[]{0xff8a9f94,PAPER}));
         b.setMinHeight(px(tile?68:54));
         b.setMinimumHeight(px(tile?68:54));
+        b.setSingleLine(false);
         b.setMinWidth(0);
         b.setMinimumWidth(0);
         b.setPadding(px(12),px(12),px(12),px(12));

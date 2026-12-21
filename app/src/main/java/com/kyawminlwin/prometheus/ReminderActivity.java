@@ -37,7 +37,7 @@ public final class ReminderActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         int inset = Math.round(24 * getResources().getDisplayMetrics().density);
         content.setPadding(inset, inset, inset, inset);
-        scroll.addView(content);
+        scroll.setBackgroundColor(Folio.INK);scroll.addView(content);
         setContentView(scroll);
     }
 
@@ -49,17 +49,19 @@ public final class ReminderActivity extends Activity {
 
     private void render() {
         content.removeAllViews();
+        Folio.title(content,"Reminders");
         TextView info = new TextView(this);
         info.setText(getString(R.string.reminder_timing_note)+"\nWater · up to four reminders, three hours apart from your chosen first time. Snooze for one hour.");
-        content.addView(info);
+        Folio.copy(info);content.addView(info);
         CheckBox personal=new CheckBox(this);
         personal.setText("Personalise task reminders with your next task or due skill on this device");
         personal.setChecked(settings.getBoolean("personal19",false));
         personal.setOnCheckedChangeListener((v,on)->settings.edit().putBoolean("personal19",on).apply());
-        content.addView(personal);
+        personal.setTextColor(Folio.PAPER);personal.setMinHeight(ViaductNav.dp(this,52));
         if (!getSystemService(NotificationManager.class).areNotificationsEnabled()) {
             button(getString(R.string.enable_notifications), this::enableNotifications);
         }
+        Folio.section(content,"SCHEDULE");
         for (ReminderReceiver.Kind kind : ReminderReceiver.Kind.values()) {
             CheckBox enabled = new CheckBox(this);
             enabled.setText(kind.title);
@@ -68,7 +70,9 @@ public final class ReminderActivity extends Activity {
                 settings.edit().putBoolean(kind.enabledKey(), checked).apply();
                 ReminderReceiver.reschedule(this, kind);
             });
+            enabled.setTextColor(Folio.PAPER);enabled.setMinHeight(ViaductNav.dp(this,48));
             content.addView(enabled);
+            if(kind==ReminderReceiver.Kind.TASKS)content.addView(personal);
             int minute = settings.getInt(kind.timeKey(), kind.defaultMinute);
             button(getString(R.string.reminder_time, getString(kind.title), format(minute)), () ->
                     pickTime(minute, value -> {
@@ -77,6 +81,7 @@ public final class ReminderActivity extends Activity {
                         render();
                     }));
         }
+        Folio.section(content,"QUIET HOURS");
         int start = settings.getInt(ReminderReceiver.QUIET_START, ReminderReceiver.DEFAULT_START);
         int end = settings.getInt(ReminderReceiver.QUIET_END, ReminderReceiver.DEFAULT_END);
         button(getString(R.string.quiet_start, format(start)), () ->
@@ -85,7 +90,7 @@ public final class ReminderActivity extends Activity {
                 pickTime(end, value -> updateQuiet(ReminderReceiver.QUIET_END, value)));
         TextView quiet = new TextView(this);
         quiet.setText(R.string.quiet_hours_hint);
-        content.addView(quiet);
+        Folio.copy(quiet);content.addView(quiet);
     }
 
     private void updateQuiet(String key, int value) {
@@ -128,6 +133,6 @@ public final class ReminderActivity extends Activity {
         button.setText(text);
         button.setAllCaps(false);
         button.setOnClickListener(view -> action.run());
-        content.addView(button);
+        Folio.control(button);content.addView(button);
     }
 }

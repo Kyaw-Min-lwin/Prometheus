@@ -76,7 +76,7 @@ public final class WeekActivity extends Activity {
     private void render() {
         page.removeAllViews();
         item(page,"‹   Today",16,this::finish);
-        item(page,"Week of "+first.format(DAY),29,null);
+        item(page,"Week of "+first.format(DAY),Folio.narrow(this)?24:29,null);
         LinearLayout bar=new LinearLayout(this);
         page.addView(bar);
         item(bar,"‹ Earlier",15,() -> jump(first.minusWeeks(1)));
@@ -89,11 +89,11 @@ public final class WeekActivity extends Activity {
             LinearLayout box=new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
             box.setPadding(px(6),px(4),px(6),px(4));
-            box.setBackgroundColor(day.equals(LocalDate.now()) ? 0xff2c493d : 0xff1c332d);
+            Folio.card(box,day.equals(LocalDate.now()));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
             lp.topMargin=px(10);
             page.addView(box,lp);
-            item(box,day.format(DAY)+"   ›",22,() -> open(day,null));
+            item(box,day.format(DAY)+(day.equals(LocalDate.now())?" · Today":"")+"   ›",21,() -> open(day,null));
             for(WeekStore.Entry event:store.day(day)) {
                 item(box,event.label(),16,() -> details(day,event))
                         .setTextColor(event.kind==WeekStore.DUE ? 0xffffaa88 :
@@ -128,7 +128,7 @@ public final class WeekActivity extends Activity {
     private Spinner choices(LinearLayout box,String... labels) {
         Spinner field=new Spinner(this);
         field.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels));
-        box.addView(field,-1,px(56));
+        field.setMinimumHeight(px(56));box.addView(field,-1,-2);
         return field;
     }
 
@@ -147,7 +147,7 @@ public final class WeekActivity extends Activity {
             at[0]=60*h+m;
             time.setText(WeekStore.clock(at[0]));
         },at[0]/60,at[0]%60,true).show());
-        form.addView(time);
+        Folio.control(time);form.addView(time);
         item(form,"Minutes (ignored for deadlines)",14,null);
         EditText minutes=new EditText(this);
         minutes.setInputType(InputType.TYPE_CLASS_NUMBER);

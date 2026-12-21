@@ -24,13 +24,13 @@ public final class ModelsActivity extends Activity {
         Button b=new Button(this);
         b.setText(title); b.setAllCaps(false); b.setTextColor(0xffffbb80);
         b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff244038));
-        b.setOnClickListener(v->action.run());page.addView(b,-1,-2);return b;
+        b.setOnClickListener(v->action.run());Folio.control(b);page.addView(b);return b;
     }
     public void onCreate(Bundle state){
         super.onCreate(state);
         ScrollView sc=new ScrollView(this);sc.setFitsSystemWindows(true);
         page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(20),dp(14),dp(20),dp(42));sc.addView(page);setContentView(sc);
+        page.setPadding(dp(20),dp(14),dp(20),dp(42));sc.setBackgroundColor(Folio.INK);sc.addView(page);setContentView(sc);
         home();
     }
     void home(){
@@ -38,6 +38,7 @@ public final class ModelsActivity extends Activity {
         for(boolean chat:new boolean[]{true,false}){
             ReviewEngine e=chat?ReviewEngine.chat(this):ReviewEngine.selected(this);
             String id=chat?e.chatModel(this):e.model(this);
+            if(chat)Folio.section(page,"PROVIDERS");
             label(chat?"Chat & planning":"Verification & skill exams",22);
             button(e.label+"  ·  "+id+"   ›",()->new AlertDialog.Builder(this)
                 .setTitle("Choose provider").setItems(new String[]{"Gemini","OpenAI"},

@@ -39,7 +39,15 @@ final class ViaductNav {
             Button tab = new Button(a, null, android.R.attr.borderlessButtonStyle);
             tab.setAllCaps(false);
             tab.setText(NAMES[i]);
-            tab.setTextSize(12);
+            tab.setTextSize(Folio.narrow(a)?11:12);
+            tab.setContentDescription(NAMES[i]+(i==selected?", selected":""));
+            tab.setMinHeight(dp(a,56));
+            tab.setMinLines(1);
+            tab.setSingleLine(false);
+            if(a.getResources().getConfiguration().fontScale>1.35f){
+                tab.setText("");
+                tab.setTooltipText(NAMES[i]);
+            }
             tab.setTextColor(color);
             tab.setSelected(i == selected);
             tab.setGravity(Gravity.CENTER);
@@ -48,7 +56,7 @@ final class ViaductNav {
             tab.setPadding(0, dp(a, 9), 0, dp(a, 8));
             tab.setCompoundDrawablePadding(dp(a, 4));
             Icon icon = new Icon(i, color);
-            icon.setBounds(0, 0, dp(a, 23), dp(a, 23));
+            icon.setBounds(0, 0, dp(a, 22), dp(a, 22));
             tab.setCompoundDrawables(null, icon, null, null);
             tab.setOnClickListener(v -> {
                 if (index == selected) {

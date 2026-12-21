@@ -135,7 +135,7 @@ public final class ProjectsScreen extends Activity {
         list.sort((a, b) -> Integer.compare(kind(a.title), kind(b.title)));
         if (expanded < 0 && !list.isEmpty()) expanded = list.get(0).id;
         LinearLayout title = row(page);
-        grow(label(title, archive ? "Archive" : "Projects", 37, PAPER, Typeface.SERIF));
+        grow(label(title, archive ? "Archive" : "Projects", Folio.narrow(this)?29:36, PAPER, Typeface.SERIF));
         mono(title, list.size() + (archive ? " STORED" : " ACTIVE"), MUTED);
         LinearLayout tools = row(page);
         grow(action(tools, archive ? "‹  Active projects" : "Archive & honours  ›", () -> {
@@ -217,7 +217,7 @@ public final class ProjectsScreen extends Activity {
         LinearLayout head = row(page);
         head.setPadding(0, dp(12), 0, dp(12));
         head.setMinimumHeight(dp(72));
-        if (!open) head.addView(new Plate(k, true), dp(72), dp(60));
+        if (!open) head.addView(new Plate(k, true), dp(Folio.narrow(this)?54:72), dp(60));
         LinearLayout captions = column();
         head.addView(captions);
         grow(captions);
@@ -225,6 +225,7 @@ public final class ProjectsScreen extends Activity {
         label(captions, p.title, open ? 25 : 21, PAPER, open ? Typeface.SERIF : Typeface.create("sans-serif-condensed", Typeface.BOLD));
         if (!open) label(captions, p.summary, 14, MUTED, null).setMaxLines(2);
         label(head, open ? "⌃" : "⌄", 20, MUTED, null);
+        head.setFocusable(true);
         head.setContentDescription(p.title + (open ? ", collapse" : ", expand"));
         head.setOnClickListener(v -> {
             expanded = open ? 0 : p.id;
@@ -257,7 +258,9 @@ public final class ProjectsScreen extends Activity {
         label(body, p.nextStep.isEmpty() ? "Set a next step in the workspace." : p.nextStep,
                 16, PAPER, null).setPadding(0, dp(8), 0, dp(3));
         LinearLayout links = row(body);
-        grow(action(links, "Workspace ↗", () -> workspace(p, verified)));
+        TextView workspaceButton=action(links,"Workspace ↗",()->workspace(p,verified));
+        if(Folio.narrow(this))links.setOrientation(LinearLayout.VERTICAL);
+        else grow(workspaceButton);
         action(links, "Skills", () -> startActivity(new Intent(this, SkillsActivity.class).putExtra("skill", SKILL[k]))).setTextColor(MUTED);
         action(links, "Chat", () -> discuss(p)).setTextColor(MUTED);
         if (ViaductNav.motion(this)) {
@@ -473,6 +476,7 @@ public final class ProjectsScreen extends Activity {
         t.setMinimumWidth(dp(48));
         t.setPadding(0, dp(5), dp(10), dp(5));
         t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setBackgroundResource(android.R.drawable.list_selector_background);
         t.setOnClickListener(v -> run.run());
         t.setFocusable(true);
         return t;

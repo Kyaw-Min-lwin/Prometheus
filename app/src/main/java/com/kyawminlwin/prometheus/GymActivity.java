@@ -72,13 +72,16 @@ public final class GymActivity extends Activity {
         layout.setOrientation(LinearLayout.VERTICAL);
         int inset = Math.round(24 * getResources().getDisplayMetrics().density);
         layout.setPadding(inset, inset, inset, inset);
+        scroll.setBackgroundColor(Folio.INK);
         scroll.addView(layout);
+        Folio.title(layout,"Gym & training");
         setContentView(scroll);
 
         Button training=new Button(this);
         training.setText("Log exercises & training history");
         training.setOnClickListener(v->new Training(this).show());
-        layout.addView(training);
+        Folio.control(training);layout.addView(training);
+        Folio.section(layout,"LOCATION CHECK-IN");
         Button anchor = new Button(this);
         anchor.setText(R.string.set_gym_location);
         anchor.setAllCaps(false);
@@ -87,17 +90,17 @@ public final class GymActivity extends Activity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.set_gym_location, (dialog, which) -> requestFix(true))
                 .show());
-        layout.addView(anchor);
+        Folio.control(anchor);layout.addView(anchor);
         checkIn = new Button(this);
         checkIn.setText(R.string.gym_check_in);
         checkIn.setAllCaps(false);
         checkIn.setOnClickListener(view -> requestFix(false));
-        layout.addView(checkIn);
+        Folio.control(checkIn);layout.addView(checkIn);
         status = new TextView(this);
         status.setAccessibilityLiveRegion(TextView.ACCESSIBILITY_LIVE_REGION_POLITE);
-        layout.addView(status);
+        Folio.copy(status);layout.addView(status);
         history = new TextView(this);
-        layout.addView(history);
+        Folio.copy(history);layout.addView(history);
         showSavedState();
     }
 

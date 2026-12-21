@@ -86,7 +86,7 @@ final class HabitLog {
             credit();
             label("Today's entry is saved.");
         }
-        label("Recent entries");
+        Folio.section(form,"RECENT ENTRIES");
         TreeSet<String> history = new TreeSet<>(Collections.reverseOrder());
         history.addAll(logs.getAll().keySet());
         int shown = 0;
@@ -264,7 +264,12 @@ final class HabitLog {
 
     private void input(int index, String hint) {
         EditText field = new EditText(activity);
+        TextView caption=new TextView(activity);
+        caption.setText(hint);caption.setTextColor(Folio.MINT);
+        field.setId(android.view.View.generateViewId());caption.setLabelFor(field.getId());
+        form.addView(caption);
         field.setHint(hint);
+        field.setMinHeight(ViaductNav.dp(activity,48));
         field.setSingleLine();
         field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(160)});
         fields[index] = field;
@@ -274,7 +279,7 @@ final class HabitLog {
     private void label(String text) {
         TextView view = new TextView(activity);
         view.setText(text);
-        view.setPadding(0, 20, 0, 10);
+        Folio.copy(view);
         form.addView(view);
     }
 }

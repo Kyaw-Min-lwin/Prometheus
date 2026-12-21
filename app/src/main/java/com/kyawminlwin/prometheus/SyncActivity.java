@@ -19,7 +19,7 @@ public final class SyncActivity extends Activity {
         p=DriveSync.prefs(this);
         ScrollView s=new ScrollView(this);s.setFitsSystemWindows(true);
         page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(20),dp(16),dp(20),dp(40));s.addView(page);setContentView(s);
+        page.setPadding(dp(20),dp(16),dp(20),dp(40));s.setBackgroundColor(Folio.INK);s.addView(page);setContentView(s);
         render();
     }
     void line(String s,int size){
@@ -31,7 +31,7 @@ public final class SyncActivity extends Activity {
     void action(String s,Runnable run){
         Button b=new Button(this);b.setText(s);b.setAllCaps(false);
         b.setTextColor(0xffffb77c);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff234239));
-        b.setOnClickListener(v->run.run());page.addView(b,-1,-2);
+        b.setOnClickListener(v->run.run());Folio.control(b);page.addView(b);
     }
     void render(){
         if(isFinishing()||isDestroyed())return;
@@ -47,7 +47,7 @@ public final class SyncActivity extends Activity {
         CheckBox extras=new CheckBox(this);extras.setText("Include project workspace notes, achievements, ranks and study checkpoints");
         extras.setChecked(p.getBoolean("extras",false));
         extras.setOnCheckedChangeListener((v,on)->p.edit().putBoolean("extras",on).apply());
-        page.addView(extras);
+        Folio.section(page,"STATUS SHARING");extras.setTextColor(Folio.PAPER);extras.setMinHeight(dp(52));page.addView(extras);
         if(active){
             line("Automatic sync enabled",18);
             action("Sync now",this::runSync);

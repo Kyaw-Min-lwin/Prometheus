@@ -53,6 +53,18 @@ public class MainActivity extends Activity {
             findViewById(id).setVisibility(more ? View.GONE : View.VISIBLE);
         for (int id : new int[]{R.id.more_panel, R.id.settings_panel})
             findViewById(id).setVisibility(more ? View.VISIBLE : View.GONE);
+        // Keep the skyline. Let both labels share one wrapping column above it.
+        android.widget.FrameLayout sky=findViewById(R.id.landscape);
+        TextView brand=findViewById(R.id.brand);
+        TextView todayTitle=(TextView)sky.getChildAt(sky.indexOfChild(brand)+1);
+        sky.removeView(brand);sky.removeView(todayTitle);
+        LinearLayout captions=new LinearLayout(this);
+        captions.setOrientation(LinearLayout.VERTICAL);
+        captions.setPadding(dp(20),dp(16),dp(20),0);
+        captions.addView(brand,-1,-2);captions.addView(todayTitle,-1,-2);
+        sky.addView(captions,-1,-2);
+        brand.setTextSize(Folio.narrow(this)?12:14);
+        todayTitle.setTextSize(Folio.narrow(this)?35:44);
         int[] logs = {R.id.piano_log, R.id.discipline_log, R.id.sleep_log, R.id.fitness_log};
         for (int i = 0; i < logs.length; i++) {
             int skill = i + 42;
@@ -140,7 +152,7 @@ public class MainActivity extends Activity {
         boolean gymToday = new PlanStore(wallet).tasksFor(displayedDay.toString()).stream()
                 .anyMatch(item -> GYM.matcher(item.task.category).find() || GYM.matcher(item.task.title).find());
         findViewById(R.id.open_gym).setVisibility(gymToday ? View.VISIBLE : View.GONE);
-        findViewById(R.id.open_reminders).setVisibility(gymToday ? View.VISIBLE : View.GONE);
+        findViewById(R.id.open_reminders).setVisibility(View.VISIBLE);
         set(R.id.allowance_remaining, getString(R.string.access_daily, time(state.clockBehind ? 0 : state.buffer)));
         String session = state.pkg == null ? getString(R.string.access_no_session)
                 : getString(state.paidSession ? R.string.access_paid_session : R.string.access_buffer_session,
@@ -228,6 +240,7 @@ public class MainActivity extends Activity {
             }, true);
         }
         set(R.id.open_plan, tasks.isEmpty() ? "Daily plan   ›" : "Daily plan    " + submitted + "/" + tasks.size() + " submitted   ›");
+        Folio.scale(queue,submitted,tasks.size());
         action(queue,"Week & deadlines  ›", () -> startActivity(new Intent(this,WeekActivity.class)
                 .putExtra("day",displayedDay.toString())),false);
         action(tasks.isEmpty() ? focus : queue, "Plan with me  →", () -> startActivity(
@@ -267,7 +280,8 @@ public class MainActivity extends Activity {
             b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             b.setPadding(0, dp(10), 0, dp(10));
         }
-        parent.addView(b, primary ? -2 : -1, -2);
+        b.setMinimumHeight(dp(50));
+        parent.addView(b,-1,-2);
     }
 
     private void chooseEssentials() {

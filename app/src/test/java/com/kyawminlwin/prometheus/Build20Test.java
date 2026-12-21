@@ -63,7 +63,45 @@ public class Build20Test {
             assertTrue(((android.view.ViewGroup)root).getChildAt(0).getMeasuredHeight()>0);
         }
     }
+    private void assertPanel(android.app.Activity a,int width,int height){
+        android.app.Dialog dialog=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertTrue(dialog.isShowing());
+        android.view.ViewGroup root=dialog.findViewById(android.R.id.content);
+        float density=a.getResources().getDisplayMetrics().density;
+        int w=Math.round((width-20)*density),h=Math.round((height-64)*density);
+        root.measure(android.view.View.MeasureSpec.makeMeasureSpec(w,1073741824),
+            android.view.View.MeasureSpec.makeMeasureSpec(h,1073741824));
+        root.layout(0,0,w,h);
+        android.view.ViewGroup column=(android.view.ViewGroup)root.getChildAt(0);
+        android.widget.ScrollView viewport=(android.widget.ScrollView)column.getChildAt(2);
+        assertTrue(viewport.getHeight()>100*density);
+        android.view.ViewGroup body=(android.view.ViewGroup)viewport.getChildAt(0);
+        for(int i=0;i<body.getChildCount();i++){
+            android.view.View v=body.getChildAt(i);
+            assertTrue(v.getRight()<=w);
+            if(v instanceof android.widget.Button){
+                assertTrue(v.getHeight()>=47*density);
+                android.widget.Button b=(android.widget.Button)v;
+                android.text.Layout layout=b.getLayout();
+                assertNotNull(layout);
+                assertEquals(0,layout.getEllipsisCount(layout.getLineCount()-1));
+                assertTrue(layout.getHeight()<=b.getHeight());
+            }
+        }
+        dialog.dismiss();
+    }
     private void screens(int w,int h){
+        try(org.robolectric.android.controller.ActivityController<MoreActivity> controller=Robolectric.buildActivity(MoreActivity.class).setup()){
+            MoreActivity a=controller.get();
+            ProgressHub hub=new ProgressHub(a);
+            hub.home();assertPanel(a,w,h);
+            hub.character();assertPanel(a,w,h);
+            hub.habits();assertPanel(a,w,h);
+            hub.report(0);assertPanel(a,w,h);
+            hub.report(1);assertPanel(a,w,h);
+            new CalorieLog(a).show();assertPanel(a,w,h);
+            new Training(a).show();assertPanel(a,w,h);
+        }
         measure(MainActivity.class,w,h);
         measure(PlanActivity.class,w,h);
         measure(WeekActivity.class,w,h);

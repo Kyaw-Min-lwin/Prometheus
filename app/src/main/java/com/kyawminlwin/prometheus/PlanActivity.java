@@ -62,7 +62,7 @@ public final class PlanActivity extends Activity {
         scroll.setBackgroundColor(0xff142522);
         scroll.setFitsSystemWindows(true);
         content = column();
-        int inset = dp(24);
+        int inset = dp(Folio.narrow(this)?16:20);
         content.setPadding(inset, inset, inset, inset);
         scroll.addView(content);
         setContentView(scroll);
@@ -82,7 +82,7 @@ public final class PlanActivity extends Activity {
         String date = selectedDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL));
         TextView title = new TextView(this);
         title.setText(today ? R.string.daily_today : R.string.open_plan);
-        title.setTextSize(34);
+        title.setTextSize(Folio.narrow(this)?28:33);
         title.setTypeface(android.graphics.Typeface.SERIF);
         title.setTextColor(Color.rgb(243, 230, 203));
         content.addView(title);
@@ -107,6 +107,7 @@ public final class PlanActivity extends Activity {
             prompt.setPadding(0, dp(28), 0, dp(16));
             content.addView(prompt);
         } else {
+            Folio.scale(content,(int)tasks.stream().filter(t->t.submittedAt!=null).count(),tasks.size());
             int minutes = tasks.stream().mapToInt(item -> item.task.minutes).sum();
             label(getResources().getQuantityString(R.plurals.daily_overview, tasks.size(), tasks.size(), minutes));
         }
@@ -165,6 +166,7 @@ public final class PlanActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
         divider.topMargin = dp(18);
         content.addView(rule, divider);
+        Folio.section(content,item.submittedAt!=null?"SUBMITTED":item.startedAt==null?"PLANNED":item.paused()?"PAUSED":"IN PROGRESS");
         heading(task.title);
         label(getString(R.string.daily_task_meta, task.category, task.minutes));
         label(task.description);
@@ -629,6 +631,7 @@ public final class PlanActivity extends Activity {
         button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff223b34));
         button.setAllCaps(false);
         button.setOnClickListener(view -> action.run());
+        Folio.control(button);
         container.addView(button);
         return button;
     }
@@ -636,7 +639,7 @@ public final class PlanActivity extends Activity {
     private void heading(String title) {
         TextView heading = new TextView(this);
         heading.setTextAppearance(android.R.style.TextAppearance_Material_Title);
-        heading.setPadding(0, dp(16), 0, dp(6));
+        heading.setPadding(0, dp(6), 0, dp(6));
         heading.setTypeface(android.graphics.Typeface.SERIF);
         heading.setTextColor(0xfff3e6cb);
         heading.setText(title);

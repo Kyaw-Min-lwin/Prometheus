@@ -40,13 +40,14 @@ public final class RecordsSyncActivity extends Activity {
         content.setPadding(padding, padding, padding, padding);
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
-        scroll.addView(content);
+        scroll.setBackgroundColor(Folio.INK);scroll.addView(content);
         setContentView(scroll);
         render();
     }
 
     private void render() {
         content.removeAllViews();
+        Folio.title(content,"Record backups");
         label(getString(R.string.sync_instructions));
         label(getString(R.string.sync_last_export, date(store.lastTime(true))));
         label(getString(R.string.sync_last_import, date(store.lastTime(false))));
@@ -178,7 +179,7 @@ public final class RecordsSyncActivity extends Activity {
     private void label(String value) {
         TextView text = new TextView(this);
         text.setText(value);
-        content.addView(text);
+        Folio.copy(text);content.addView(text);
     }
 
     private void button(int text, Runnable action) {
@@ -187,6 +188,6 @@ public final class RecordsSyncActivity extends Activity {
         button.setAllCaps(false);
         button.setEnabled(!busy);
         button.setOnClickListener(view -> action.run());
-        content.addView(button);
+        Folio.control(button);content.addView(button);
     }
 }

@@ -102,6 +102,7 @@ public final class AssistantActivity extends Activity {
         column.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> {
             View header = column.getChildAt(0);
             if (header != null) header.setVisibility(b - t < dp(410) ? View.GONE : View.VISIBLE);
+            if(column.getChildCount()==5)column.getChildAt(3).setVisibility(b-t<dp(340)?View.GONE:View.VISIBLE);
         });
         column.setBackgroundColor(INK);
         setContentView(ViaductNav.wrap(this, column, 3));
@@ -166,7 +167,9 @@ public final class AssistantActivity extends Activity {
         button.setMinimumWidth(0);
         button.setTextSize(14);
         button.setTextColor(CREAM);
-        button.setPadding(dp(8), dp(6), dp(8), dp(6));
+        int inset=dp(Folio.narrow(this)?4:7);
+        button.setPadding(inset,dp(6),inset,dp(6));
+        button.setSingleLine(false);
         button.setMinHeight(dp(48));
         button.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x44efa967), surface(INK, EDGE, 22), null));
@@ -175,7 +178,9 @@ public final class AssistantActivity extends Activity {
     }
 
     private void weighted(LinearLayout row, View view) {
-        row.addView(view, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
+        if(view instanceof Button)lp.setMargins(dp(2),0,dp(2),0);
+        row.addView(view,lp);
     }
 
     @Override protected void onResume() {
@@ -200,12 +205,13 @@ public final class AssistantActivity extends Activity {
         TextView model = text(ReviewEngine.chat(this).label + " · Preview before sending", 12, DIM);
         info.addView(model);
         weighted(header, info);
-        header.addView(new Telegraph(), dp(112), dp(66));
+        header.addView(new Telegraph(), dp(Folio.narrow(this)?72:96), dp(62));
         column.addView(header);
 
 
         LinearLayout controls = row();
-        controls.setPadding(dp(10), dp(8), dp(10), dp(8));
+        controls.setPadding(dp(8), dp(6), dp(8), dp(6));
+        controls.setBaselineAligned(false);
         day = chip(dayLabel(), v -> pickDay());
         sources = chip("Context", v -> chooseSources());
         draftPlan = chip("Draft plan", v -> preview(true));
@@ -279,7 +285,7 @@ public final class AssistantActivity extends Activity {
         send.setTextSize(21);
         send.setTextColor(INK);
         send.setBackground(surface(COPPER, 0, 8));
-        composer.addView(send, dp(48), dp(48));
+        send.setPadding(0,0,0,0);composer.addView(send, dp(50), dp(50));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.setMargins(dp(12), dp(2), dp(12), dp(10));
         column.addView(composer, params);
