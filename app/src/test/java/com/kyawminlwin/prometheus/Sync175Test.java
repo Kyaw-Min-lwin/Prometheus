@@ -91,6 +91,65 @@ public class Sync175Test {
         }
     }
 
+    JSONObject projectOp(String title)throws Exception {
+        return new JSONObject().put("op","create").put("title",title)
+                .put("summary","Personal planning application")
+                .put("decisions","Prototype stages complete\nBuild 17.5 status received")
+                .put("blockers","").put("nextStep","Test incoming project");
+    }
+
+    JSONObject projectBatch(int seq,JSONObject op)throws Exception{
+        return new JSONObject().put("seq",seq).put("id","project-"+seq)
+                .put("days",new JSONArray()).put("events",new JSONArray())
+                .put("projects",new JSONArray().put(op));
+    }
+
+    @Test public void projectsSyncBothDirectionsAndProtectLocalEdits()throws Exception{
+        java.io.File inbox=java.io.File.createTempFile("project-in",".json",c.getCacheDir());
+        java.io.File status=java.io.File.createTempFile("project-out",".json",c.getCacheDir());
+        DriveSync.prefs(c).edit().putString("in",android.net.Uri.fromFile(inbox).toString())
+            .putString("out",android.net.Uri.fromFile(status).toString())
+            .putBoolean("enabled",true).putBoolean("extras",true).commit();
+        JSONObject batch=projectBatch(1,projectOp("Prometheus"));
+        try(java.io.FileOutputStream out=new java.io.FileOutputStream(inbox)){
+            out.write(new JSONObject().put("schema",1).put("batches",new JSONArray().put(batch))
+                    .toString().getBytes("UTF-8"));
+        }
+        assertTrue(DriveSync.sync(c));
+        assertTrue(DriveSync.sync(c));
+        RecordsStore records=new RecordsStore(wallet);
+        assertEquals(1,records.projects().size());
+        RecordsStore.Project p=records.projects().get(0);
+        assertEquals("Prometheus",p.title);
+        assertTrue(p.decisions.contains("Build 17.5 status received"));
+        try(java.io.FileInputStream in=new java.io.FileInputStream(status)){
+            JSONObject report=new JSONObject(DriveSync.read(in));
+            assertEquals(1,report.getInt("lastSeq"));
+            assertEquals("applied",report.getJSONArray("receipts").getJSONObject(0).getString("result"));
+            JSONObject project=report.getJSONArray("projectRecords").getJSONObject(0);
+            assertEquals(p.id,project.getLong("id"));
+            assertEquals(ProjectSync.revision(p),project.getString("revision"));
+        }
+        JSONObject update=projectOp("Prometheus").put("op","update").put("id",p.id)
+            .put("revision",ProjectSync.revision(p)).put("decisions","New progress");
+        DriveSync.apply(c,projectBatch(2,update),false);
+        assertEquals(p.id,records.projects().get(0).id);
+        assertEquals("New progress",records.projects().get(0).decisions);
+        assertThrows(IllegalStateException.class,()->DriveSync.apply(c,projectBatch(3,update),false));
+        assertThrows(IllegalStateException.class,()->DriveSync.apply(c,projectBatch(3,projectOp("prometheus")),false));
+        assertEquals(2,DriveSync.last(DriveSync.db(c)));
+        JSONObject mixed=projectBatch(3,projectOp("Another project"));
+        mixed.getJSONArray("days").put(new JSONObject().put("date",day)
+            .put("actions",new JSONArray().put(add().put("maxXp",999))));
+        assertThrows(JSONException.class,()->DriveSync.apply(c,mixed,false));
+        assertEquals(1,records.projects().size());
+        assertTrue(new PlanStore(wallet).tasksFor(day).isEmpty());
+        DriveSync.prefs(c).edit().putBoolean("extras",false).apply();
+        assertFalse(DriveSync.status(c).has("projectRecords"));
+        assertEquals(0,wallet.read().xp);
+        assertEquals(0,wallet.read().points);
+    }
+
     @Test public void settingsAndModelLists()throws Exception{
         ReviewEngine.OPEN_AI.selectChat(c,"gpt-6-luna");
         ReviewEngine.GEMINI.select(c,"gemini-test");

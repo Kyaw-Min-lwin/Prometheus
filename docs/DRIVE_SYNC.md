@@ -20,3 +20,20 @@ Both arrays are required. Either can be empty. Each batch is atomic. Each day ha
 Use events for timed tasks (kind 0), fixed commitments (1) or deadlines (2, duration 0). Minute is minutes after midnight. Duration is minutes. Use step 1 for daily or 7 for weekly, count 1 for a single event, up to 52 occurrences each and 120 total per batch. Do not duplicate timed tasks in days. Status includes tasks from seven days ago through 21 days ahead, the next seven days of timetable, and the latest 40 receipts. Extra context is opt-in. The phone owns progress, project summaries and study history.
 
 If setting up from scratch, initialize plan_inbox.json with {"schema":1,"batches":[]} and app_status.json with {"schema":1,"state":"awaiting_phone"}. Never reset sequence numbers on an existing installation. Use a fresh inbox for a fresh database to avoid replaying old plans.
+
+
+## Project metadata (Build 17.5.1)
+
+Check that app_status.json lists `project_metadata_v1` in its capabilities. Older versions do not process project batches. A batch can have a fifth key, `projects`, containing up to 20 operations. Keep `days` and `events` arrays even when empty.
+
+A create operation uses exactly the following keys:
+
+```json
+{"op":"create","title":"Example project","summary":"Purpose","decisions":"Progress and field notes","blockers":"","nextStep":"Next milestone"}
+```
+
+The title must be unique (case insensitive). Titles are limited to 120 characters and the other text fields to 2000 characters each. Progress is saved in the project's Field notes & decisions, without awarding any XP or points. The new project is active.
+
+To update a project, use the same fields with `op:"update"`, and add the numeric `id` and exact `revision` from `projectRecords` in the latest app status. Keep the existing title and preserve any notes the owner wants to retain. When extras sharing is enabled, status includes full workspace fields, revisions and archive flags for up to 100 projects alongside the existing summary. Project updates cannot modify task links, awards or archive flags. A locally edited record causes a conflict and rolls back the entire batch.
+
+A batch receipt with result applied, matching the submitted id and seq, confirms delivery. Never tell the owner a queued project exists on the device until the receipt is available.

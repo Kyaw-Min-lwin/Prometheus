@@ -38,13 +38,13 @@ public final class SyncActivity extends Activity {
         page.removeAllViews();
         action("‹  More",this::finish);line("Prometheus Sync",29);
         boolean active=DriveSync.enabled(this);
-        line("Approved inbox changes update your plan automatically. Status includes task titles, progress, the week and sync receipts. Excludes keys, chats and evidence.",15);
+        line("Approved inbox changes update your plans and project metadata automatically. Status includes task titles, progress, the week and sync receipts. Excludes keys, chats and evidence.",15);
         if(!active){
             line("Open the file picker menu and choose Drive → My Drive → Prometheus Sync. Select each original file once.",16);
             action((p.contains("in")?"✓  ":"")+"plan_inbox.json",()->pick(1));
             action((p.contains("out")?"✓  ":"")+"app_status.json",()->pick(2));
         }
-        CheckBox extras=new CheckBox(this);extras.setText("Include projects, achievements, ranks and study checkpoints");
+        CheckBox extras=new CheckBox(this);extras.setText("Include project workspace notes, achievements, ranks and study checkpoints");
         extras.setChecked(p.getBoolean("extras",false));
         extras.setOnCheckedChangeListener((v,on)->p.edit().putBoolean("extras",on).apply());
         page.addView(extras);

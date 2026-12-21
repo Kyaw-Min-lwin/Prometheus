@@ -60,7 +60,7 @@ final class DriveSync {
     }
     static void apply(Context c,JSONObject batch,boolean skip)throws Exception{
         SQLiteDatabase db=db(c);
-        fields(batch,"seq id days events");
+        fields(batch,batch.has("projects")?"seq id days events projects":"seq id days events");
         int seq=number(batch,"seq");
         String id=batch.getString("id");
         require(id.matches("[A-Za-z0-9_-]{1,80}")&&seq>0);
@@ -74,7 +74,9 @@ final class DriveSync {
             require(seq==last(db)+1);
             if(!skip){
                 JSONArray days=batch.getJSONArray("days"),events=batch.getJSONArray("events");
-                require(days.length()+events.length()>0 && days.length()<=31 && events.length()<=60);
+                JSONArray projects=batch.has("projects")?batch.getJSONArray("projects"):new JSONArray();
+                require(days.length()+events.length()+projects.length()>0 && days.length()<=31 && events.length()<=60);
+                ProjectSync.apply(c,projects);
                 for(int i=0;i<days.length();i++){
                     JSONObject d=days.getJSONObject(i);
                     PlanActions.parse(d.toString(),d.getString("date")).apply(c);
@@ -98,7 +100,8 @@ final class DriveSync {
     static JSONObject status(Context c)throws Exception{
         SQLiteDatabase db=db(c);
         JSONObject out=new JSONObject().put("schema",1).put("state","connected")
-            .put("updated",OffsetDateTime.now().toString()).put("lastSeq",last(db));
+            .put("updated",OffsetDateTime.now().toString()).put("lastSeq",last(db))
+            .put("capabilities",new JSONArray().put("plans").put("project_metadata_v1"));
         JSONArray receipts=new JSONArray(),tasks=new JSONArray(),skills=new JSONArray();
         try(Cursor r=db.rawQuery("SELECT seq,batch,result FROM drive_log ORDER BY seq DESC LIMIT 40",null)){
             while(r.moveToNext())receipts.put(new JSONObject().put("seq",r.getLong(0)).put("id",r.getString(1)).put("result",r.getString(2)));
@@ -117,7 +120,8 @@ final class DriveSync {
             for(int i=0;i<Atlas.NAMES.length;i++)
                 skills.put(new JSONObject().put("name",Atlas.NAMES[i]).put("rank",Atlas.RANKS[SkillStore.rank(c,i)])
                     .put("xp",SkillStore.xp(c,i)));
-            out.put("skills",skills).put("projects",ProjectHistory.summary(c)).put("learning",Continuity.recent(c));
+            out.put("skills",skills).put("projects",ProjectHistory.summary(c)).put("learning",Continuity.recent(c))
+                .put("projectRecords",ProjectSync.status(c));
         }
         return out.put("tasks",tasks).put("receipts",receipts).put("week",WeekStore.summary(c,today.toString()));
     }
@@ -144,7 +148,7 @@ final class DriveSync {
                 try{apply(c,b,false);}
                 catch(Exception invalid){
                     conflict="Review batch "+b.optInt("seq")+" · "+b.optString("id").substring(0,Math.min(80,b.optString("id").length()))
-                        +". Check revisions, locked tasks, format and timetable.";
+                        +". Check revisions, project titles, locked tasks, format and timetable.";
                     p.edit().putString("pending",b.toString()).putString("conflict",conflict).commit();
                     break;
                 }
