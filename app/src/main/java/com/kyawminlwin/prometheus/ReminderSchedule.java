@@ -6,6 +6,20 @@ import java.time.ZonedDateTime;
 final class ReminderSchedule {
     private ReminderSchedule() {}
 
+    static ZonedDateTime water(ZonedDateTime now, int minute, int start, int end, long last) {
+        ZonedDateTime earliest=now;
+        if(last>0 && last<=now.toInstant().toEpochMilli()) {
+            ZonedDateTime limit=java.time.Instant.ofEpochMilli(last).atZone(now.getZone()).plusHours(3).minusNanos(1);
+            if(limit.isAfter(now)) earliest=limit;
+        }
+        ZonedDateTime best=nextDaily(earliest,minute,start,end);
+        for(int i=1;i<4 && minute+i*180<1440;i++) {
+            ZonedDateTime slot=nextDaily(earliest,minute+i*180,start,end);
+            if(slot.isBefore(best)) best=slot;
+        }
+        return best;
+    }
+
     static ZonedDateTime nextDaily(ZonedDateTime now, int minute, int quietStart, int quietEnd) {
         LocalTime time = timeOfDay(minute);
         ZonedDateTime target = now.toLocalDate().atTime(time).atZone(now.getZone());

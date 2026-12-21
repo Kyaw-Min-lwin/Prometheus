@@ -60,7 +60,7 @@ final class DriveSync {
     }
     static void apply(Context c,JSONObject batch,boolean skip)throws Exception{
         SQLiteDatabase db=db(c);
-        fields(batch,batch.has("projects")?"seq id days events projects":"seq id days events");
+        fields(batch,"seq id days events"+(batch.has("projects")?" projects":"")+(batch.has("removeEvents")?" removeEvents":""));
         int seq=number(batch,"seq");
         String id=batch.getString("id");
         require(id.matches("[A-Za-z0-9_-]{1,80}")&&seq>0);
@@ -75,13 +75,22 @@ final class DriveSync {
             if(!skip){
                 JSONArray days=batch.getJSONArray("days"),events=batch.getJSONArray("events");
                 JSONArray projects=batch.has("projects")?batch.getJSONArray("projects"):new JSONArray();
-                require(days.length()+events.length()+projects.length()>0 && days.length()<=31 && events.length()<=60);
+                WeekStore w=new WeekStore(db);
+                JSONArray remove=batch.has("removeEvents")?batch.getJSONArray("removeEvents"):new JSONArray();
+                require(remove.length()<=120);
+                for(int i=0;i<remove.length();i++){
+                    JSONObject e=remove.getJSONObject(i);
+                    fields(e,"id date title minute duration kind");
+                    require(db.delete("week_events","kind<>0 AND id=? AND day=? AND title=? AND minute=? AND duration=? AND kind=?",
+                        new String[]{e.getString("id"),LocalDate.parse(e.getString("date")).toString(),e.getString("title"),
+                        ""+number(e,"minute"),""+number(e,"duration"),""+number(e,"kind")})==1);
+                }
+                require(remove.length()+days.length()+events.length()+projects.length()>0 && days.length()<=31 && events.length()<=60);
                 ProjectSync.apply(c,projects);
                 for(int i=0;i<days.length();i++){
                     JSONObject d=days.getJSONObject(i);
                     PlanActions.parse(d.toString(),d.getString("date")).apply(c);
                 }
-                WeekStore w=new WeekStore(db);
                 int total=0;
                 for(int i=0;i<events.length();i++){
                     JSONObject e=events.getJSONObject(i);
@@ -101,15 +110,21 @@ final class DriveSync {
         SQLiteDatabase db=db(c);
         JSONObject out=new JSONObject().put("schema",1).put("state","connected")
             .put("updated",OffsetDateTime.now().toString()).put("lastSeq",last(db))
-            .put("capabilities",new JSONArray().put("plans").put("project_metadata_v1"));
+            .put("capabilities",new JSONArray().put("plans").put("project_metadata_v1").put("plan_removal_v1"));
         JSONArray receipts=new JSONArray(),tasks=new JSONArray(),skills=new JSONArray();
         try(Cursor r=db.rawQuery("SELECT seq,batch,result FROM drive_log ORDER BY seq DESC LIMIT 40",null)){
             while(r.moveToNext())receipts.put(new JSONObject().put("seq",r.getLong(0)).put("id",r.getString(1)).put("result",r.getString(2)));
         }
         LocalDate today=LocalDate.now();
+        JSONArray occurrences=new JSONArray();
+        out.put("eventRecords",occurrences);
+        WeekStore weekStore=new WeekStore(db);
         PlanStore plans=new PlanStore(UnlockStore.get(c));
         for(int i=-7;i<=21;i++){
             String day=today.plusDays(i).toString();
+            for(WeekStore.Entry e:weekStore.day(today.plusDays(i)))
+                if(e.kind!=0)occurrences.put(new JSONObject().put("id",e.id).put("date",day).put("title",e.name)
+                    .put("minute",e.start).put("duration",e.length).put("kind",e.kind));
             for(PlanStore.ScheduledTask t:plans.tasksFor(day)){
                 tasks.put(new JSONObject().put("date",day).put("id",t.task.id).put("title",t.task.title)
                     .put("minutes",t.task.minutes).put("revision",t.revision).put("progress",t.progress)

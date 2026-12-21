@@ -71,6 +71,12 @@ public final class MoreActivity extends MainActivity {
         heading.setPadding(0,px(24),0,px(8));
         settings.addView(heading,settings.indexOfChild(findViewById(R.id.nav_records)));
         int index=settings.indexOfChild(heading)+1;
+        Button calories=new Button(this);
+        calories.setText("Calories · 30-day log   ›");
+        calories.setAllCaps(false);
+        settings.addView(calories,index++,new LinearLayout.LayoutParams(-1,-2));
+        style(calories,false);
+        calories.setOnClickListener(v->new CalorieLog(this).show());
         for(Class<?> screen:new Class<?>[]{ModelsActivity.class,SyncActivity.class}){
             Button row=new Button(this);
             row.setText(screen==ModelsActivity.class?"AI & models   ›":"Prometheus Sync   ›");

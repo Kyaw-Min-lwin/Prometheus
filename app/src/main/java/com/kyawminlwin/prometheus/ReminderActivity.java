@@ -50,7 +50,7 @@ public final class ReminderActivity extends Activity {
     private void render() {
         content.removeAllViews();
         TextView info = new TextView(this);
-        info.setText(R.string.reminder_timing_note);
+        info.setText(getString(R.string.reminder_timing_note)+"\nWater · up to four reminders, three hours apart from your chosen first time. Snooze for one hour.");
         content.addView(info);
         if (!getSystemService(NotificationManager.class).areNotificationsEnabled()) {
             button(getString(R.string.enable_notifications), this::enableNotifications);

@@ -66,6 +66,10 @@ public final class ReminderReceiver extends BroadcastReceiver {
         ZonedDateTime next = ReminderSchedule.nextDaily(ZonedDateTime.now(),
                 preferences.getInt(kind.timeKey(), kind.defaultMinute),
                 preferences.getInt(QUIET_START, DEFAULT_START), preferences.getInt(QUIET_END, DEFAULT_END));
+        if(kind==Kind.WATER)
+            next=ReminderSchedule.water(ZonedDateTime.now(),preferences.getInt(kind.timeKey(),kind.defaultMinute),
+                preferences.getInt(QUIET_START,DEFAULT_START),preferences.getInt(QUIET_END,DEFAULT_END),
+                preferences.getLong("lastWater",0));
         schedule(context, kind, DAILY, next);
     }
 
@@ -115,7 +119,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
         int end = preferences.getInt(QUIET_END, DEFAULT_END);
         if (SNOOZE.equals(action)) {
             context.getSystemService(NotificationManager.class).cancel(kind.ordinal());
-            schedule(context, kind, SNOOZED, ReminderSchedule.afterQuiet(now.plusMinutes(10), start, end));
+            schedule(context, kind, SNOOZED, ReminderSchedule.afterQuiet(now.plusMinutes(kind==Kind.WATER?60:10), start, end));
             return;
         }
         if (!DAILY.equals(action) && !SNOOZED.equals(action)) {
@@ -132,7 +136,10 @@ public final class ReminderReceiver extends BroadcastReceiver {
             return;
         }
         preferences.edit().remove(dueKey(kind, action)).apply();
-        if (DAILY.equals(action)) {
+        if(kind==Kind.WATER){
+            preferences.edit().putLong("lastWater",now.toInstant().toEpochMilli()).apply();
+            reschedule(context,kind);
+        } else if (DAILY.equals(action)) {
             reschedule(context, kind);
         }
         notifyUser(context, kind);
@@ -156,7 +163,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
                 .setSmallIcon(android.R.drawable.ic_dialog_info).setAutoCancel(true)
                 .setContentTitle(context.getString(kind.title)).setContentText(context.getString(kind.message))
                 .setContentIntent(open).addAction(new Notification.Action.Builder(null,
-                        context.getString(R.string.snooze_reminder), action(context, kind, SNOOZE, 0)).build())
+                        kind==Kind.WATER?"Snooze 1 hour":context.getString(R.string.snooze_reminder), action(context, kind, SNOOZE, 0)).build())
                 .build();
         context.getSystemService(NotificationManager.class).notify(kind.ordinal(), notification);
     }
